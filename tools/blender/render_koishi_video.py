@@ -15,6 +15,22 @@ cam.rotation_euler = (math.radians(90), 0, 0)
 cam_data.lens = 65
 scene.camera = cam
 
+# 白色点阵地面（y=0 平面，模拟 Duo-Gram 的 dotted stage）
+dot_mat = bpy.data.materials.new("Dot")
+dot_mat.use_nodes = True
+dot_bsdf = dot_mat.node_tree.nodes.get("Principled BSDF")
+if dot_bsdf:
+    dot_bsdf.inputs["Base Color"].default_value = (1, 1, 1, 1)
+    dot_bsdf.inputs["Roughness"].default_value = 1.0
+
+spacing = 1.3
+half = 18.0
+for ix in range(int(-half / spacing), int(half / spacing) + 1):
+    for iz in range(int(-half / spacing), int(half / spacing) + 1):
+        bpy.ops.mesh.primitive_uv_sphere_add(
+            radius=0.07, location=(ix * spacing, 0.0, iz * spacing))
+        bpy.context.object.data.materials.append(dot_mat)
+
 sun_data = bpy.data.lights.new("Sun", 'SUN'); sun_data.energy = 4.0
 sun = bpy.data.objects.new("Sun", sun_data); scene.collection.objects.link(sun)
 sun.rotation_euler = (math.radians(55), 0, math.radians(15))
@@ -32,7 +48,7 @@ scene.world = world
 world.use_nodes = True
 bg = world.node_tree.nodes.get("Background")
 if bg:
-    bg.inputs[0].default_value = (0.025, 0.045, 0.065, 1)
+    bg.inputs[0].default_value = (0.0, 0.0, 0.0, 1)
     bg.inputs[1].default_value = 1.0
 
 scene.render.engine = 'BLENDER_EEVEE_NEXT'
