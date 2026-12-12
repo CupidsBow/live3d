@@ -112,13 +112,13 @@ public struct InnerExperienceView: View {
 @MainActor
 private struct StaticPreviewView: View {
     private var previewImage: UIImage? {
-        if let image = UIImage(named: "MikuPreview") { return image }
-        guard let url = Bundle.main.url(forResource: "MikuPreview", withExtension: "png") else { return nil }
+        if let image = UIImage(named: "CharacterPreview") { return image }
+        guard let url = Bundle.main.url(forResource: "CharacterPreview", withExtension: "png") else { return nil }
         return UIImage(contentsOfFile: url.path)
     }
 
     private var videoURL: URL? {
-        Bundle.main.url(forResource: "MikuDance", withExtension: "mp4")
+        Bundle.main.url(forResource: "CharacterDance", withExtension: "mp4")
     }
 
     var body: some View {

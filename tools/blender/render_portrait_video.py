@@ -1,6 +1,6 @@
 import bpy, os, math
 
-FRAME_DIR = r"D:\live3d\work\miku_portrait_frames"
+FRAME_DIR = r"D:\live3d\work\character_portrait_frames"
 os.makedirs(FRAME_DIR, exist_ok=True)
 
 scene = bpy.context.scene

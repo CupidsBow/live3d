@@ -50,7 +50,7 @@ for mat in bpy.data.materials:
 
 bpy.ops.wm.save_as_mainfile(filepath=r"D:\live3d\work\miku-dance-usd.blend")
 
-out = r"D:\live3d\app\Live3D\Resources\Miku.usdz"
+out = r"D:\live3d\app\Live3D\Resources\Character.usdz"
 bpy.ops.wm.usd_export(
     filepath=out,
     selected_objects_only=False,

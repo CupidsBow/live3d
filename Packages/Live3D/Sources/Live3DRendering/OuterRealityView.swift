@@ -24,7 +24,7 @@ public struct OuterRealityView: View {
 private final class OuterSceneHost {
     private let anchor = AnchorEntity(world: .zero)
     private let camera = PerspectiveCamera()
-    private let miku = MikuEntity()
+    private let character = CharacterEntity()
     private var subscription: EventSubscription?
     private var isBuilt = false
 
@@ -60,15 +60,15 @@ private final class OuterSceneHost {
                      relativeTo: nil)
         anchor.addChild(camera)
 
-        miku.root.position = .zero
-        miku.root.orientation = simd_quatf(angle: 0, axis: SIMD3<Float>(0, 1, 0))
-        anchor.addChild(miku.root)
+        character.root.position = .zero
+        character.root.orientation = simd_quatf(angle: 0, axis: SIMD3<Float>(0, 1, 0))
+        anchor.addChild(character.root)
 
         content.add(anchor)
 
         subscription = content.subscribe(to: SceneEvents.Update.self) { [weak self] event in
             MainActor.assumeIsolated {
-                self?.miku.update(time: CACurrentMediaTime(), deltaTime: event.deltaTime)
+                self?.character.update(time: CACurrentMediaTime(), deltaTime: event.deltaTime)
             }
         }
     }

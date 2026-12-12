@@ -105,7 +105,7 @@ Core 不依赖 UIKit、AVFoundation、RealityKit，保证数学可单测、可�
 | 组件 | 职责 |
 |---|---|
 | `SceneController` | RealityKit 场景、环境光、地面/阴影、背景 |
-| `MikuEntity` | 加载 USDZ 模型，管理动画播放/循环/速度 |
+| `CharacterEntity` | 加载 USDZ 模型，管理动画播放/循环/速度 |
 | `CameraRig` | 根据 `ViewportPlan` 创建/更新相机；自定义投影矩阵 |
 | `FrameScheduler` | 每帧读取最新 `EyeSample` 与 `HingeSample`，生成 `ViewportPlan` |
 | `OuterRenderer` | 外屏固定相机渲染 |
@@ -117,8 +117,8 @@ Core 不依赖 UIKit、AVFoundation、RealityKit，保证数学可单测、可�
 
 | 组件 | 职责 |
 |---|---|
-| `OuterScreenView` | 外屏全屏 Miku，无多余 UI |
-| `InnerScreenView` | 内屏 Miku + 可选 HUD |
+| `OuterScreenView` | 外屏全屏角色，无多余 UI |
+| `InnerScreenView` | 内屏角色 + 可选 HUD |
 | `CalibrationView` | 标定引导（对准目标、输入距离等） |
 | `DebugHUD` | 铰链角、重力、眼坐标、FPS、追踪置信度（手势/长按开启） |
 | `SettingsView` | 模型/动作选择、渲染缩放、灵敏度、调试开关 |
@@ -174,7 +174,7 @@ live3d/
 ```
 DisplayMonitor → OuterExperience
 Hinge = closed → OuterRenderer（固定相机）
-MikuEntity(animation) → RealityKit → 外屏
+CharacterEntity(animation) → RealityKit → 外屏
 ```
 
 ### 内屏
@@ -228,7 +228,7 @@ g_panel = R_panel←device · g_device
 ```
 
 用途：
-- 让 Miku 的“站立方向”对齐真实重力（屏幕倾斜时她仍然站在桌面上）
+- 让角色的“站立方向”对齐真实重力（屏幕倾斜时她仍然站在桌面上）
 - 决定地面/阴影平面的方向
 - 不需要指南针/绝对朝向，因为视差只依赖“眼睛相对屏幕”的位置
 
@@ -278,7 +278,7 @@ InnerScreenView
    └─ RealityView(右半屏) ← ViewportPlan[1]（PanelR 投影）
 ```
 
-- 每个 `RealityView` 有独立的 RealityKit 场景和 Miku 实体
+- 每个 `RealityView` 有独立的 RealityKit 场景和角色实体
 - 相机用 `ProjectiveTransformCameraComponent` 写入该半屏的投影矩阵
 - 两个场景共用同一个动画时钟，每帧同步动画时间，避免两半动作错位
 - 眼睛样本、铰链角、重力每帧只计算一次，转换成两个半屏的 `ViewportPlan`

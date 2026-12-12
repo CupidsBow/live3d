@@ -30,13 +30,13 @@
 
 > 仅用于开发/测试；商用发布前需要联系作者并替换为明确可商用的动作。
 
-## 生成的 Miku.usdz
+## 生成的 Character.usdz
 
 - 由 `tools/blender/export_usdz_textured.py` 从上面的 Tda 模型 + WAVEFILE 动作导出
 - 包含 1–300 帧（10 秒）骨骼动画、6 张 PNG 贴图
 - 属于上述模型/动作的衍生物，同样受 Piapro Character License 与非商用限制约束，**不提交到 git**
 
-## MikuDance.mp4 / MikuPreview.png
+## CharacterDance.mp4 / CharacterPreview.png
 
 - 由上面的 Tda式初音ミク + WAVEFILE 动作渲染的正面舞蹈循环视频（1080×2346，5 秒，30fps）和首帧静图
 - 用于模拟器/预览降级页；已使用模型自带的 `ロゴ違いテクスチャ` 替换脚踝 logo
@@ -49,4 +49,4 @@
 - 必须署名：`MiyRain`
 - 禁止：模型原样再分发、商用、政治/宗教用途、把模型原样当作别的角色
 - 允许：改色/改材质/改骨骼/morph 等可识别为 Miy 式模型的改変
-- 当前仅用于本地/非商用测试：PMX、USDZ 不提交到 git；`MikuDance.mp4` / `MikuPreview.png` 为该模型的非商用渲染预览
+- 当前仅用于本地/非商用测试：PMX、USDZ 不提交到 git；`CharacterDance.mp4` / `CharacterPreview.png` 为该模型的非商用渲染预览

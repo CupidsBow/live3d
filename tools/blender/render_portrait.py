@@ -1,6 +1,6 @@
 import bpy, os, math
 
-OUT = r"D:\live3d\app\Live3D\Resources\MikuPreview.png"
+OUT = r"D:\live3d\app\Live3D\Resources\CharacterPreview.png"
 os.makedirs(os.path.dirname(OUT), exist_ok=True)
 
 scene = bpy.context.scene

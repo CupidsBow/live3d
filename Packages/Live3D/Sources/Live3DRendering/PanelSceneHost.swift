@@ -14,7 +14,7 @@ public final class PanelSceneHost {
     private let frameStore: RenderFrameStore
     private let anchor = AnchorEntity(world: .zero)
     private let camera = PerspectiveCamera()
-    private let miku = MikuEntity()
+    private let character = CharacterEntity()
     private var floor: ModelEntity?
     private var lens = CameraLens()
     private var subscription: EventSubscription?
@@ -54,7 +54,7 @@ public final class PanelSceneHost {
         camera.camera.fieldOfViewInDegrees = 60
         anchor.addChild(camera)
 
-        anchor.addChild(miku.root)
+        anchor.addChild(character.root)
         content.add(anchor)
 
         subscription = content.subscribe(to: SceneEvents.Update.self) { [weak self] event in
@@ -79,8 +79,8 @@ public final class PanelSceneHost {
 
         let stage = StagePlanner.modelTransform(gravityDevice: frame.gravityDevice,
                                                 config: frameStore.stageConfig)
-        miku.setStageTransform(stage, scale: frameStore.stageConfig.modelScale)
-        miku.update(time: frame.timestamp, deltaTime: deltaTime)
+        character.setStageTransform(stage, scale: frameStore.stageConfig.modelScale)
+        character.update(time: frame.timestamp, deltaTime: deltaTime)
 
         if let floor {
             let floorTransform = StagePlanner.floorTransform(gravityDevice: frame.gravityDevice,

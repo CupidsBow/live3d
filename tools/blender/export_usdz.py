@@ -5,7 +5,7 @@ scene.frame_start = 1
 scene.frame_end = 300
 scene.render.fps = 30
 
-out = r"D:\live3d\app\Live3D\Resources\Miku.usdz"
+out = r"D:\live3d\app\Live3D\Resources\Character.usdz"
 bpy.ops.wm.usd_export(
     filepath=out,
     selected_objects_only=False,

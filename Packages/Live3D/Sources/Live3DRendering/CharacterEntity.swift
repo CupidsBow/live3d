@@ -4,10 +4,10 @@ import UIKit
 import simd
 import Live3DCore
 
-/// Miku 实体。优先加载 App Bundle 里的 `Miku.usdz`，没有则使用程序化占位角色。
+/// Character 实体。优先加载 App Bundle 里的 `Character.usdz`，没有则使用程序化占位角色。
 /// 占位角色会做简单的舞蹈动作，保证整条渲染链路先跑通。
 @MainActor
-public final class MikuEntity {
+public final class CharacterEntity {
     public let root = Entity()
 
     private let bodyRoot = Entity()
@@ -135,7 +135,7 @@ public final class MikuEntity {
     // MARK: - USDZ
 
     private func loadBundledUSDZIfAvailable() {
-        guard let url = Bundle.main.url(forResource: "Miku", withExtension: "usdz") else { return }
+        guard let url = Bundle.main.url(forResource: "Character", withExtension: "usdz") else { return }
         do {
             let entity = try Entity.load(contentsOf: url)
 

@@ -57,7 +57,7 @@ xcrun simctl create 'iPhone Duo' \
    - **摄像头 X/Y 偏移**：屏下摄像头在右半屏中的位置，主要影响接缝与水平视差。
    - **折叠方向**：如果模型/视差错位，先把“朝用户/朝背面”切换一次。
    - **瞳距 / 距离偏置**：眼位前后不准时调。
-   - **舞台深度 / 模型缩放**：控制 Miku 的大小和离屏幕的距离。
+   - **舞台深度 / 模型缩放**：控制 角色的大小和离屏幕的距离。
 4. 把设备折到 90° / 120° / 150° / 180°，观察左右半屏接缝是否连续。
 5. 若某一半屏显示 “invalid”，说明眼睛离该面板平面太近/在背面（90° 附近的正常边界），HUD 会显示对应面板。
 
@@ -71,13 +71,13 @@ xcrun simctl create 'iPhone Duo' \
 - 修改 `CameraService.rotationAngle` / `mirrored`
 - 或在设置里打开“图像未镜像（翻转 X）”
 
-## 7. 真实 Miku 模型（已生成）
+## 7. 真实角色模型（已生成）
 
-`app/Live3D/Resources/Miku.usdz` 已经由 Blender 脚本生成（**不在 git 里**，因为模型许可禁止再分发）。如果用 git 同步到 Mac，请把本机的这个文件单独拷到 Mac 项目的同路径；否则 App 会使用占位角色。
+`app/Live3D/Resources/Character.usdz` 已经由 Blender 脚本生成（**不在 git 里**，因为模型许可禁止再分发）。如果用 git 同步到 Mac，请把本机的这个文件单独拷到 Mac 项目的同路径；否则 App 会使用占位角色。
 
 - Tda式初音ミク + WAVEFILE 动作，1–300 帧（10 秒），254 骨骼
 - 6 张 PNG 贴图，Y-up，RealityKit 可直接加载
-- `MikuEntity` 会自动把任意高度的 USDZ 缩放到约 0.34m，并隐藏占位角色
+- `CharacterEntity` 会自动把任意高度的 USDZ 缩放到约 0.34m，并隐藏占位角色
 - 动画通过 `availableAnimations.first` 循环播放
 
 如果文件不存在（例如新 clone 后没有运行导出脚本），App 会自动退回程序化占位角色。

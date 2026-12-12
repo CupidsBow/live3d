@@ -28,7 +28,7 @@ assets/                模型与动作（不进 git）
 docs/                  设计与验证文档
 ```
 
-> `app/Live3D/Resources/Miku.usdz` 已在本机生成，但模型许可禁止再分发，所以被 `.gitignore` 排除。用 git 同步到 Mac 时需要单独拷贝这个文件；缺失时 App 会使用程序化占位角色。
+> `app/Live3D/Resources/Character.usdz` 已在本机生成，但模型许可禁止再分发，所以被 `.gitignore` 排除。用 git 同步到 Mac 时需要单独拷贝这个文件；缺失时 App 会使用程序化占位角色。
 
 构建：
 
