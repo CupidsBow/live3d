@@ -14,15 +14,26 @@ public struct InnerExperienceView: View {
         _model = State(initialValue: InnerExperienceModel(hinge: hinge, motion: motion))
     }
 
+    private var isSimulator: Bool {
+        #if targetEnvironment(simulator)
+        return true
+        #else
+        return false
+        #endif
+    }
+
     public var body: some View {
         ZStack(alignment: .topLeading) {
             Group {
                 if useDualPanel {
                     DualPanelView(frameStore: model.frameStore)
-                } else {
-                    // 普通 iPhone / 模拟器：纯 SwiftUI 预览。
-                    // Revyl 的 iOS 27.0 模拟器上 RealityKit 的 Metal host 会崩，这里完全不碰 RealityKit/相机。
+                } else if isSimulator {
+                    // Revyl 的 iOS 27.0 模拟器上 RealityKit 的 Metal host 会崩，
+                    // 模拟器环境保留纯 SwiftUI 预览；实体非 Duo iPhone 会走下面的正视视角。
                     StaticPreviewView()
+                } else {
+                    // 非 Duo 实体 iPhone：与 Duo 副屏相同的正视视角内容。
+                    OuterRealityView()
                 }
             }
             .ignoresSafeArea()
@@ -104,7 +115,7 @@ private struct StaticPreviewView: View {
                     .font(.headline)
                     .foregroundStyle(.secondary)
 
-                Text("当前设备不是 iPhone Duo，已切换到单屏预览模式。\n在 Duo 真机上会启用双视口与头部追踪。")
+                Text("模拟器环境：当前显示单屏预览。\n实体 iPhone 默认显示Duo 副屏的正视视角；Duo 真机启用双视口与头部追踪。")
                     .font(.footnote)
                     .multilineTextAlignment(.center)
                     .foregroundStyle(.secondary)
