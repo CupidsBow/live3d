@@ -1,0 +1,75 @@
+import Foundation
+import SwiftUI
+import RealityKit
+import UIKit
+import QuartzCore
+import simd
+
+/// 外屏：固定正面视角。
+@MainActor
+public struct OuterRealityView: View {
+    @State private var host = OuterSceneHost()
+
+    public init() {}
+
+    public var body: some View {
+        RealityView { content in
+            host.attach(to: &content)
+        }
+        .ignoresSafeArea()
+    }
+}
+
+@MainActor
+private final class OuterSceneHost {
+    private let anchor = AnchorEntity(world: .zero)
+    private let camera = PerspectiveCamera()
+    private let miku = MikuEntity()
+    private var subscription: EventSubscription?
+    private var isBuilt = false
+
+    func attach(to content: inout RealityViewCameraContent) {
+        guard !isBuilt else { return }
+        isBuilt = true
+
+        content.camera = .virtual
+
+        let keyLight = DirectionalLight()
+        keyLight.light.intensity = 14_000
+        keyLight.orientation = simd_quatf(angle: -.pi / 4, axis: SIMD3<Float>(1, 0, 0))
+        content.add(keyLight)
+
+        let fillLight = DirectionalLight()
+        fillLight.light.intensity = 6_000
+        fillLight.light.color = UIColor(red: 0.7, green: 0.85, blue: 1.0, alpha: 1)
+        fillLight.orientation = simd_quatf(angle: .pi / 3, axis: SIMD3<Float>(0, 1, 0))
+        content.add(fillLight)
+
+        let floorMesh = MeshResource.generateBox(size: SIMD3<Float>(1.5, 0.004, 1.5))
+        let floorMaterial = SimpleMaterial(color: UIColor(white: 0.10, alpha: 1), isMetallic: false)
+        let floor = ModelEntity(mesh: floorMesh, materials: [floorMaterial])
+        floor.position = SIMD3<Float>(0, -0.002, 0)
+        anchor.addChild(floor)
+
+        camera.camera.near = 0.01
+        camera.camera.far = 100
+        camera.camera.fieldOfViewInDegrees = 42
+        camera.position = SIMD3<Float>(0, 0.21, 0.62)
+        camera.look(at: SIMD3<Float>(0, 0.17, 0),
+                     from: camera.position,
+                     relativeTo: nil)
+        anchor.addChild(camera)
+
+        miku.root.position = .zero
+        miku.root.orientation = simd_quatf(angle: 0, axis: SIMD3<Float>(0, 1, 0))
+        anchor.addChild(miku.root)
+
+        content.add(anchor)
+
+        subscription = content.subscribe(to: SceneEvents.Update.self) { [weak self] event in
+            MainActor.assumeIsolated {
+                self?.miku.update(time: CACurrentMediaTime(), deltaTime: event.deltaTime)
+            }
+        }
+    }
+}

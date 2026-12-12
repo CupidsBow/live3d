@@ -1,0 +1,63 @@
+name: Live3D
+
+options:
+  bundleIdPrefix: com.live3d
+  deploymentTarget:
+    iOS: "27.0"
+  createIntermediateGroups: true
+
+packages:
+  Live3D:
+    path: Packages/Live3D
+
+targets:
+  Live3D:
+    type: application
+    platform: iOS
+    sources:
+      - path: app/Live3D
+        excludes:
+          - "Resources/Info.plist"
+    dependencies:
+      - package: Live3D
+        product: Live3DUI
+    info:
+      path: app/Live3D/Resources/Info.plist
+      properties:
+        CFBundleDisplayName: Live3D
+        CFBundleIdentifier: $(PRODUCT_BUNDLE_IDENTIFIER)
+        CFBundleExecutable: $(EXECUTABLE_NAME)
+        CFBundleName: $(PRODUCT_NAME)
+        CFBundlePackageType: APPL
+        CFBundleShortVersionString: "1.0"
+        CFBundleVersion: "1"
+        LSRequiresIPhoneOS: true
+        NSCameraUsageDescription: "用于追踪人眼位置，实现头动视差 3D 效果。画面只在设备本地处理，不会上传。"
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: true
+        UILaunchScreen: {}
+        UIRequiresFullScreen: true
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.live3d.app
+        SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: "1"
+        IPHONEOS_DEPLOYMENT_TARGET: "27.0"
+        GENERATE_INFOPLIST_FILE: NO
+        CODE_SIGN_STYLE: Automatic
+        ENABLE_PREVIEWS: YES
+
+schemes:
+  Live3D:
+    build:
+      targets:
+        Live3D: all
+    run:
+      config: Debug
+    archive:
+      config: Release

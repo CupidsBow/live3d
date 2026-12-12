@@ -1,0 +1,23 @@
+project:
+    id: 5ef884a5-4afa-4e6a-854d-743598d2be97
+session:
+    idle_timeout_seconds: 1800
+build:
+    framework: ios
+    profiles:
+        preview:
+            ios:
+                image: ios-macos-26-xcode-27.1
+                app_id: 193f693d-f53e-47c1-a3f0-deaf702eb7d3
+                build_commands:
+                    - xcodegen generate && xcodebuild -project 'Live3D.xcodeproj' -scheme 'Live3D' -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' ARCHS=arm64 -derivedDataPath build
+                output_path: build/Build/Products/Debug-iphonesimulator/*.app
+pr_review:
+    enabled: true
+    build:
+        kind: revyl
+        profile: preview
+    proof_of_changes:
+        enabled: true
+        harness:
+            kind: revyl
