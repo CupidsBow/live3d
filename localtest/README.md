@@ -47,7 +47,22 @@ python -m http.server 8000
 
 ## 第三方库
 
-- [Three.js](https://threejs.org/) r160（`libs/three.module.js`、`libs/OrbitControls.js`），MIT 许可，本地化存放以便离线打开。
+- [Three.js](https://threejs.org/) r160（`libs/three.module.js`、`libs/OrbitControls.js`、`libs/GLTFLoader.js`），MIT 许可，本地化存放以便离线打开。
+
+## 模型（koishi.glb）
+
+页面会自动尝试加载 `models/koishi.glb`（真实 Koishi 模型，Miy 式，非商用）。该文件**不在 git 里**（模型许可禁止再分发），需要本地生成：
+
+```bat
+D:\Tools\Blender-4.5.17-portable.cmd -b work/koishi-usd.blend --python tools/blender/export_koishi_gltf.py
+```
+
+没有该文件时，页面会自动退回几何体占位角色。
+
+## 模式说明
+
+- **Orbit 相机**：普通透视投影 + OrbitControls，自由旋转查看场景。
+- **离轴投影**：复刻 Duo 主屏的头动视差。移动鼠标 = 移动眼睛，滚轮 = 眼睛距离；wall 和 floor 两个半屏各自做非对称离轴投影，拼成折叠屏画面。
 
 ## 已知限制
 

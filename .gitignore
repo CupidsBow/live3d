@@ -28,3 +28,6 @@ app/Live3D/Resources/Info.plist
 
 # 由 Blender 生成的 USDZ（第三方模型/动作，禁止再分发）
 app/Live3D/Resources/Character.usdz
+
+# localtest 的模型（第三方模型衍生物，禁止再分发）
+localtest/models/
