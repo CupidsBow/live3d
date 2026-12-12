@@ -36,8 +36,8 @@
 - 包含 1–300 帧（10 秒）骨骼动画、6 张 PNG 贴图
 - 属于上述模型/动作的衍生物，同样受 Piapro Character License 与非商用限制约束，**不提交到 git**
 
-## MikuPreview.png
+## MikuDance.mp4 / MikuPreview.png
 
-- 由上面的 Tda式初音ミク + WAVEFILE 动作渲染的正面静帧，用于模拟器/预览降级页
-- 已使用模型自带的 `ロゴ違いテクスチャ` 替换脚踝 logo
-- 非商用；实体 iPhone 使用实时 RealityKit 场景，不使用这张图
+- 由上面的 Tda式初音ミク + WAVEFILE 动作渲染的正面舞蹈循环视频（1080×2346，5 秒，30fps）和首帧静图
+- 用于模拟器/预览降级页；已使用模型自带的 `ロゴ違いテクスチャ` 替换脚踝 logo
+- 非商用；实体 iPhone 使用实时 RealityKit 场景，不使用这些文件
