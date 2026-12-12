@@ -64,6 +64,20 @@ public struct InnerExperienceView: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
                     .padding(.bottom, 24)
             }
+
+            if useDualPanel || !isSimulator {
+                VStack {
+                    Spacer()
+                    HStack {
+                        Spacer()
+                        Text("Model: MiyRain")
+                            .font(.caption2)
+                            .foregroundStyle(.white.opacity(0.45))
+                    }
+                }
+                .padding(8)
+                .allowsHitTesting(false)
+            }
         }
         .background(Color.black)
         .onAppear {
@@ -139,6 +153,9 @@ private struct StaticPreviewView: View {
                     Text("Duo 真机启用双视口与头部追踪")
                         .font(.caption2)
                         .foregroundStyle(.tertiary)
+                    Text("Model: MiyRain")
+                        .font(.caption2)
+                        .foregroundStyle(.quaternary)
                 }
                 .foregroundStyle(.white)
                 .padding(.bottom, 30)
