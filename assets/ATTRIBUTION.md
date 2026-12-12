@@ -35,3 +35,9 @@
 - 由 `tools/blender/export_usdz_textured.py` 从上面的 Tda 模型 + WAVEFILE 动作导出
 - 包含 1–300 帧（10 秒）骨骼动画、6 张 PNG 贴图
 - 属于上述模型/动作的衍生物，同样受 Piapro Character License 与非商用限制约束，**不提交到 git**
+
+## MikuPreview.png
+
+- 由上面的 Tda式初音ミク + WAVEFILE 动作渲染的正面静帧，用于模拟器/预览降级页
+- 已使用模型自带的 `ロゴ違いテクスチャ` 替换脚踝 logo
+- 非商用；实体 iPhone 使用实时 RealityKit 场景，不使用这张图

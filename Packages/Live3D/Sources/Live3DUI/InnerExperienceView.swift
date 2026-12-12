@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 import Live3DDevice
 import Live3DRendering
 
@@ -96,33 +97,65 @@ public struct InnerExperienceView: View {
 /// 非 Duo 设备/模拟器上的稳定预览，不依赖 RealityKit 或摄像头。
 @MainActor
 private struct StaticPreviewView: View {
+    private var previewImage: UIImage? {
+        if let image = UIImage(named: "MikuPreview") { return image }
+        guard let url = Bundle.main.url(forResource: "MikuPreview", withExtension: "png") else { return nil }
+        return UIImage(contentsOfFile: url.path)
+    }
+
     var body: some View {
-        ZStack {
-            LinearGradient(colors: [
-                Color(red: 0.04, green: 0.10, blue: 0.14),
-                Color.black
-            ], startPoint: .top, endPoint: .bottom)
+        ZStack(alignment: .bottom) {
+            Color.black.ignoresSafeArea()
 
-            VStack(spacing: 18) {
-                Image(systemName: "person.crop.rectangle.stack.fill")
-                    .font(.system(size: 88))
-                    .foregroundStyle(.teal)
+            if let previewImage {
+                Image(uiImage: previewImage)
+                    .resizable()
+                    .scaledToFit()
+                    .ignoresSafeArea()
 
-                Text("Live3D")
-                    .font(.system(size: 34, weight: .bold))
+                LinearGradient(colors: [.clear, .black.opacity(0.88)],
+                               startPoint: .center, endPoint: .bottom)
+                    .frame(height: 240)
+                    .allowsHitTesting(false)
 
-                Text("iPhone Duo 3D 预览")
-                    .font(.headline)
-                    .foregroundStyle(.secondary)
-
-                Text("模拟器环境：当前显示单屏预览。\n实体 iPhone 默认显示Duo 副屏的正视视角；Duo 真机启用双视口与头部追踪。")
-                    .font(.footnote)
-                    .multilineTextAlignment(.center)
-                    .foregroundStyle(.secondary)
-                    .padding(.horizontal, 32)
+                VStack(spacing: 6) {
+                    Text("Live3D")
+                        .font(.system(size: 30, weight: .bold))
+                    Text("正视视角预览 · 实体 iPhone 默认显示此画面")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                    Text("Duo 真机启用双视口与头部追踪")
+                        .font(.caption2)
+                        .foregroundStyle(.tertiary)
+                }
+                .foregroundStyle(.white)
+                .padding(.bottom, 30)
+            } else {
+                fallback
             }
-            .foregroundStyle(.white)
         }
         .ignoresSafeArea()
+    }
+
+    private var fallback: some View {
+        VStack(spacing: 18) {
+            Image(systemName: "person.crop.rectangle.stack.fill")
+                .font(.system(size: 88))
+                .foregroundStyle(.teal)
+
+            Text("Live3D")
+                .font(.system(size: 34, weight: .bold))
+
+            Text("iPhone Duo 3D 预览")
+                .font(.headline)
+                .foregroundStyle(.secondary)
+
+            Text("模拟器环境：当前显示单屏预览。\n实体 iPhone 默认显示 Duo 副屏的正视视角；Duo 真机启用双视口与头部追踪。")
+                .font(.footnote)
+                .multilineTextAlignment(.center)
+                .foregroundStyle(.secondary)
+                .padding(.horizontal, 32)
+        }
+        .foregroundStyle(.white)
     }
 }
