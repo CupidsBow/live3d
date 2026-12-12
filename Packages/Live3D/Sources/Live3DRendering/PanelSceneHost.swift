@@ -6,7 +6,7 @@ import QuartzCore
 import simd
 import Live3DCore
 
-/// 单个半屏的 RealityKit 场景。左右各一个实例。
+/// 单个半屏的 RealityKit 场景。wall（上）与 floor（下）各一个实例。
 @MainActor
 public final class PanelSceneHost {
     public let panel: PanelID
@@ -15,7 +15,7 @@ public final class PanelSceneHost {
     private let anchor = AnchorEntity(world: .zero)
     private let camera = PerspectiveCamera()
     private let character = CharacterEntity()
-    private var floor: ModelEntity?
+    private var ground: ModelEntity?
     private var lens = CameraLens()
     private var subscription: EventSubscription?
     private var isBuilt = false
@@ -43,11 +43,9 @@ public final class PanelSceneHost {
         fillLight.orientation = simd_quatf(angle: .pi / 3, axis: SIMD3<Float>(0, 1, 0))
         content.add(fillLight)
 
-        let floorMesh = MeshResource.generateBox(size: SIMD3<Float>(1.2, 0.004, 1.2))
-        let floorMaterial = SimpleMaterial(color: UIColor(white: 0.10, alpha: 1), isMetallic: false)
-        let floor = ModelEntity(mesh: floorMesh, materials: [floorMaterial])
-        self.floor = floor
-        anchor.addChild(floor)
+        let ground = DottedGroundFactory.make()
+        self.ground = ground
+        anchor.addChild(ground)
 
         camera.camera.near = 0.01
         camera.camera.far = 100
@@ -77,16 +75,15 @@ public final class PanelSceneHost {
             lens.clear(on: camera)
         }
 
-        let stage = StagePlanner.modelTransform(gravityDevice: frame.gravityDevice,
+        let stage = StagePlanner.modelTransform(floorFrame: frame.floorFrame,
                                                 config: frameStore.stageConfig)
         character.setStageTransform(stage, scale: frameStore.stageConfig.modelScale)
         character.update(time: frame.timestamp, deltaTime: deltaTime)
 
-        if let floor {
-            let floorTransform = StagePlanner.floorTransform(gravityDevice: frame.gravityDevice,
-                                                             config: frameStore.stageConfig)
-            floor.position = floorTransform.position
-            floor.orientation = floorTransform.rotation
+        if let ground {
+            let groundTransform = StagePlanner.floorTransform(floorFrame: frame.floorFrame)
+            ground.position = groundTransform.position
+            ground.orientation = groundTransform.rotation
         }
     }
 }

@@ -49,7 +49,7 @@ public enum ViewportPlanner {
         let distance = OffAxisProjection.eyeDistance(eye: eyeDevice, frame: frame)
 
         let cameraTransform = RigidTransform(position: eyeDevice, rotation: frame.rotation)
-        let rect: UnitRect = (panel == .left) ? .leftHalf : .rightHalf
+        let rect: UnitRect = (panel == .floor) ? .bottomHalf : .topHalf
 
         guard distance.isFinite,
               distance > minimumEyeDistance,
@@ -99,6 +99,8 @@ public struct RenderFrame: Sendable, Equatable {
     public var gravityDevice: SIMD3<Float>
     public var hingeAngle: Float
     public var plans: [ViewportPlan]
+    /// 平放半屏（floor）在当前铰链角下的位姿，人物与点阵地面都站在它上面。
+    public var floorFrame: PanelFrame
     public var trackingState: EyeSample.TrackingState
     public var isTracked: Bool
     public var timestamp: TimeInterval
@@ -107,6 +109,7 @@ public struct RenderFrame: Sendable, Equatable {
                 gravityDevice: SIMD3<Float>,
                 hingeAngle: Float,
                 plans: [ViewportPlan],
+                floorFrame: PanelFrame,
                 trackingState: EyeSample.TrackingState,
                 isTracked: Bool,
                 timestamp: TimeInterval) {
@@ -114,6 +117,7 @@ public struct RenderFrame: Sendable, Equatable {
         self.gravityDevice = gravityDevice
         self.hingeAngle = hingeAngle
         self.plans = plans
+        self.floorFrame = floorFrame
         self.trackingState = trackingState
         self.isTracked = isTracked
         self.timestamp = timestamp

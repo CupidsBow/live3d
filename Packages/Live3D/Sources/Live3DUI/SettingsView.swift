@@ -24,7 +24,7 @@ struct SettingsView: View {
                     Slider(value: $calibration.profile.focalScale, in: 0.5...1.5)
                 }
 
-                Section("摄像头位置（右半屏局部坐标）") {
+                Section("摄像头位置（竖立半屏局部坐标）") {
                     valueRow("X", value: calibration.profile.cameraOffsetX * 1000, unit: "mm")
                     Slider(value: $calibration.profile.cameraOffsetX, in: -0.030...0.030)
                     valueRow("Y", value: calibration.profile.cameraOffsetY * 1000, unit: "mm")
@@ -39,12 +39,9 @@ struct SettingsView: View {
                         .foregroundStyle(.secondary)
                 }
 
-                Section("折叠与舞台") {
-                    Stepper(value: $calibration.profile.hingeRotationSign, in: -1...1, step: 2) {
-                        Text("折叠方向：" + (calibration.profile.hingeRotationSign < 0 ? "朝用户" : "朝背面"))
-                    }
-                    valueRow("舞台深度", value: calibration.profile.stageDepth * 1000, unit: "mm")
-                    Slider(value: $calibration.profile.stageDepth, in: -1.0...0.1)
+                Section("角色与舞台") {
+                    valueRow("角色抬升", value: calibration.profile.stageDepth * 1000, unit: "mm")
+                    Slider(value: $calibration.profile.stageDepth, in: -0.10...0.50)
                     valueRow("模型缩放", value: calibration.profile.modelScale, unit: "×")
                     Slider(value: $calibration.profile.modelScale, in: 0.3...2.0)
                     valueRow("模型朝向", value: calibration.profile.modelFacingYaw * 180 / .pi, unit: "°")
@@ -69,7 +66,7 @@ struct SettingsView: View {
                 }
 
                 Section("说明") {
-                    Text("调整会实时保存并生效。若左右画面接缝不连续，优先检查摄像头 X/Y 偏移与折叠方向；若模型大小不对，调整舞台深度或模型缩放。")
+                    Text("调整会实时保存并生效。若上下两半屏（墙/地板）接缝不连续，优先检查摄像头 X/Y 偏移；若模型大小或位置不对，调整角色抬升、模型缩放或朝向。")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }

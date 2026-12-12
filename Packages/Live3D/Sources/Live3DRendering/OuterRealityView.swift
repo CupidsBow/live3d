@@ -4,8 +4,9 @@ import RealityKit
 import UIKit
 import QuartzCore
 import simd
+import Live3DCore
 
-/// 外屏：固定正面视角。
+/// 外屏 / 非 Duo 单屏：固定正视视角，人物站在点阵地面，面朝用户（-Z）。
 @MainActor
 public struct OuterRealityView: View {
     @State private var host = OuterSceneHost()
@@ -45,23 +46,28 @@ private final class OuterSceneHost {
         fillLight.orientation = simd_quatf(angle: .pi / 3, axis: SIMD3<Float>(0, 1, 0))
         content.add(fillLight)
 
-        let floorMesh = MeshResource.generateBox(size: SIMD3<Float>(1.5, 0.004, 1.5))
-        let floorMaterial = SimpleMaterial(color: UIColor(white: 0.10, alpha: 1), isMetallic: false)
-        let floor = ModelEntity(mesh: floorMesh, materials: [floorMaterial])
-        floor.position = SIMD3<Float>(0, -0.002, 0)
-        anchor.addChild(floor)
+        let ground = DottedGroundFactory.make()
+        anchor.addChild(ground)
 
         camera.camera.near = 0.01
         camera.camera.far = 100
         camera.camera.fieldOfViewInDegrees = 42
-        camera.position = SIMD3<Float>(0, 0.21, 0.62)
+        camera.position = SIMD3<Float>(0, 0.21, -0.62)
         camera.look(at: SIMD3<Float>(0, 0.17, 0),
                      from: camera.position,
                      relativeTo: nil)
         anchor.addChild(camera)
 
-        character.root.position = .zero
-        character.root.orientation = simd_quatf(angle: 0, axis: SIMD3<Float>(0, 1, 0))
+        // 人物站在原点（水平地面，法线 +Y），面朝用户（-Z）。
+        let floorFrame = PanelFrame(id: .floor,
+                                    center: .zero,
+                                    right: SIMD3<Float>(1, 0, 0),
+                                    up: SIMD3<Float>(0, 0, 1),
+                                    normal: SIMD3<Float>(0, 1, 0),
+                                    halfWidth: 1,
+                                    halfHeight: 1)
+        let stage = StagePlanner.modelTransform(floorFrame: floorFrame, config: StageConfig())
+        character.setStageTransform(stage, scale: 1)
         anchor.addChild(character.root)
 
         content.add(anchor)

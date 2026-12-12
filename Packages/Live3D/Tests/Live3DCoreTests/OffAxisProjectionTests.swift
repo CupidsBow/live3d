@@ -7,7 +7,7 @@ final class OffAxisProjectionTests: XCTestCase {
     private let geometry = PanelGeometry()
 
     func testCenteredEyeProducesSymmetricTangents() {
-        let frame = geometry.panelFrame(.left, hingeAngle: .pi)
+        let frame = geometry.panelFrame(.floor, hingeAngle: .pi)
         let distance: Float = 0.4
         let eye = frame.center + frame.normal * distance
         let t = OffAxisProjection.tangents(eye: eye, frame: frame)!
@@ -19,7 +19,7 @@ final class OffAxisProjectionTests: XCTestCase {
     }
 
     func testOffAxisEyeShiftsTangents() {
-        let frame = geometry.panelFrame(.left, hingeAngle: .pi)
+        let frame = geometry.panelFrame(.floor, hingeAngle: .pi)
         let distance: Float = 0.4
         let offset: Float = 0.03
         let eye = frame.center + frame.normal * distance + frame.right * offset
@@ -30,7 +30,7 @@ final class OffAxisProjectionTests: XCTestCase {
     }
 
     func testPanelCornersMapToNDCEdges() {
-        let frame = geometry.panelFrame(.left, hingeAngle: .pi)
+        let frame = geometry.panelFrame(.floor, hingeAngle: .pi)
         let distance: Float = 0.4
         let eye = frame.center + frame.normal * distance + frame.right * 0.02 + frame.up * -0.01
         let t = OffAxisProjection.tangents(eye: eye, frame: frame)!
@@ -65,7 +65,7 @@ final class OffAxisProjectionTests: XCTestCase {
     }
 
     func testEyeInPanelPlaneIsRejected() {
-        let frame = geometry.panelFrame(.left, hingeAngle: .pi)
+        let frame = geometry.panelFrame(.floor, hingeAngle: .pi)
         let eye = frame.center + frame.right * 0.1 // 在平面内
         XCTAssertNil(OffAxisProjection.tangents(eye: eye, frame: frame))
     }

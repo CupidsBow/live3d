@@ -11,15 +11,15 @@ public struct CalibrationProfile: Codable, Sendable, Equatable {
     /// 焦距缩放，用于修正 FOV 估计误差。
     public var focalScale: Float
 
-    /// 屏下摄像头在右半屏中的安装位置（米，x 右 / y 上）。
+    /// 屏下摄像头在竖立半屏（wall）中的安装位置（米，x 右 / y 上）。
     public var cameraOffsetX: Float
     public var cameraOffsetY: Float
     public var cameraZOffset: Float
 
-    /// 折叠方向：-1 表示右半屏朝用户折起。
+    /// 折叠方向（历史字段，横屏笔记本式下不再使用，保留以兼容旧配置）。
     public var hingeRotationSign: Float
 
-    /// 舞台深度（米）。负值 = 屏幕后方，屏幕像一扇窗。
+    /// 人物沿地面法线的抬升（米）。0 = 脚踩平放半屏上表面。
     public var stageDepth: Float
     /// 模型整体缩放。
     public var modelScale: Float
@@ -45,7 +45,7 @@ public struct CalibrationProfile: Codable, Sendable, Equatable {
                 cameraOffsetY: Float = 0.040,
                 cameraZOffset: Float = 0,
                 hingeRotationSign: Float = -1,
-                stageDepth: Float = -0.65,
+                stageDepth: Float = 0,
                 modelScale: Float = 1,
                 modelFacingYaw: Float = 0,
                 singleViewport: Bool = false,
@@ -100,8 +100,7 @@ public struct CalibrationProfile: Codable, Sendable, Equatable {
     }
 
     public var geometry: PanelGeometry {
-        PanelGeometry(hingeRotationSign: hingeRotationSign,
-                      cameraOffsetInRightPanel: SIMD2<Float>(cameraOffsetX, cameraOffsetY),
+        PanelGeometry(cameraOffsetInWallPanel: SIMD2<Float>(cameraOffsetX, cameraOffsetY),
                       cameraZOffset: cameraZOffset)
     }
 
@@ -116,13 +115,13 @@ public struct CalibrationProfile: Codable, Sendable, Equatable {
 
 /// 舞台/内容的摆放参数。
 public struct StageConfig: Sendable, Equatable {
-    /// 相对设备原点的 z 偏移（米）。负值在屏幕后方。
+    /// 人物沿地面法线的抬升（米）。0 = 脚踩平放半屏上表面。
     public var depth: Float
     public var modelScale: Float
     /// 模型自身朝向修正（弧度）。
     public var facingYaw: Float
 
-    public init(depth: Float = -0.65, modelScale: Float = 1, facingYaw: Float = 0) {
+    public init(depth: Float = 0, modelScale: Float = 1, facingYaw: Float = 0) {
         self.depth = depth
         self.modelScale = modelScale
         self.facingYaw = facingYaw

@@ -3,7 +3,8 @@ import SwiftUI
 import RealityKit
 import Live3DCore
 
-/// 内屏：左右半屏各一个 RealityView，各自使用自己的离轴投影。
+/// 内屏：横屏笔记本式，竖立半屏（wall）在上、平放半屏（floor）在下，
+/// 各一个 RealityView，各自使用自己的离轴投影。
 @MainActor
 public struct DualPanelView: View {
     private let frameStore: RenderFrameStore
@@ -13,9 +14,9 @@ public struct DualPanelView: View {
     }
 
     public var body: some View {
-        HStack(spacing: 0) {
-            PanelSceneView(panel: .left, frameStore: frameStore)
-            PanelSceneView(panel: .right, frameStore: frameStore)
+        VStack(spacing: 0) {
+            PanelSceneView(panel: .wall, frameStore: frameStore)
+            PanelSceneView(panel: .floor, frameStore: frameStore)
         }
         .background(Color.black)
     }

@@ -54,6 +54,7 @@ public final class InnerExperienceModel {
             gravityDevice: SIMD3<Float>(0, -1, 0),
             hingeAngle: .pi,
             plans: initialPlans,
+            floorFrame: geometry.panelFrame(.floor, hingeAngle: .pi),
             trackingState: .lost,
             isTracked: false,
             timestamp: CACurrentMediaTime()
@@ -125,6 +126,7 @@ public final class InnerExperienceModel {
             gravityDevice: gravity,
             hingeAngle: hingeAngle,
             plans: plans,
+            floorFrame: geometry.panelFrame(.floor, hingeAngle: hingeAngle),
             trackingState: predictedEye?.state ?? .lost,
             isTracked: predictedEye?.state == .tracking,
             timestamp: link.timestamp

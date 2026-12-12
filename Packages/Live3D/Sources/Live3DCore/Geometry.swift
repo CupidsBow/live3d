@@ -1,10 +1,13 @@
 import Foundation
 import simd
 
-/// 左/右半屏。设备坐标系固定为：+X 向右、+Y 向上、+Z 从内屏指向用户。
+/// 两个半屏。横屏笔记本式布局：
+/// - `.floor`：平放半屏（靠近用户，水平贴桌面，法线朝上，铺点阵地面）
+/// - `.wall`：竖立半屏（远离用户，竖直朝用户，背景墙）
+/// 设备坐标系：+X 沿铰链轴（左右）、+Y 向上、+Z 指向远离用户（墙侧）、-Z 指向用户。
 public enum PanelID: String, CaseIterable, Sendable, Codable {
-    case left
-    case right
+    case floor
+    case wall
 }
 
 /// 刚体变换：先旋转，再平移。
@@ -132,8 +135,8 @@ public struct UnitRect: Sendable, Equatable {
     }
 
     public static let full = UnitRect(x: 0, y: 0, width: 1, height: 1)
-    public static let leftHalf = UnitRect(x: 0, y: 0, width: 0.5, height: 1)
-    public static let rightHalf = UnitRect(x: 0.5, y: 0, width: 0.5, height: 1)
+    public static let bottomHalf = UnitRect(x: 0, y: 0, width: 1, height: 0.5)
+    public static let topHalf = UnitRect(x: 0, y: 0.5, width: 1, height: 0.5)
 }
 
 // MARK: - Math helpers
