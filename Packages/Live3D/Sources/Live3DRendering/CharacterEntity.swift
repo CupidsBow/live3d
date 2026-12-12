@@ -5,7 +5,7 @@ import simd
 import Live3DCore
 
 /// Character 实体。优先加载 App Bundle 里的 `Character.usdz`，没有则使用程序化占位角色。
-/// 占位角色会做简单的舞蹈动作，保证整条渲染链路先跑通。
+/// 当前为静止 idle：不播放动画、不做摆动，角色保持站立。
 @MainActor
 public final class CharacterEntity {
     public let root = Entity()
@@ -18,9 +18,6 @@ public final class CharacterEntity {
     private let rightTailPivot = Entity()
 
     private var usingUSDZ = false
-    private var usdzRoot: Entity?
-    private var didStartUSDZAnimation = false
-    private var startTime: TimeInterval?
 
     public init(loadUSDZ: Bool = true) {
         root.addChild(bodyRoot)
@@ -30,29 +27,8 @@ public final class CharacterEntity {
         }
     }
 
-    /// 每个渲染循环调用。`time` 用全局时钟，保证两个 RealityView 的动作同步。
-    public func update(time: TimeInterval, deltaTime: TimeInterval) {
-        if startTime == nil { startTime = time }
-        let t = Float(time - (startTime ?? time))
-
-        if usingUSDZ {
-            if !didStartUSDZAnimation, let usdzRoot {
-                didStartUSDZAnimation = true
-                _ = playFirstAnimation(in: usdzRoot)
-            }
-            return
-        }
-
-        bodyRoot.position.y = sin(t * 4.4) * 0.004
-        let armSwing = sin(t * 4.4)
-        leftArmPivot.orientation = simd_quatf(angle: armSwing * 0.55 - 0.15, axis: SIMD3<Float>(0, 0, 1))
-        rightArmPivot.orientation = simd_quatf(angle: -armSwing * 0.55 + 0.15, axis: SIMD3<Float>(0, 0, 1))
-        head.orientation = simd_quatf(angle: sin(t * 2.2) * 0.16, axis: SIMD3<Float>(0, 1, 0))
-
-        let tailSwing = sin(t * 3.1) * 0.25
-        leftTailPivot.orientation = simd_quatf(angle: tailSwing + 0.18, axis: SIMD3<Float>(0, 0, 1))
-        rightTailPivot.orientation = simd_quatf(angle: -tailSwing - 0.18, axis: SIMD3<Float>(0, 0, 1))
-    }
+    /// 静止 idle：角色保持站立不动。
+    public func update(time: TimeInterval, deltaTime: TimeInterval) {}
 
     // MARK: - Placeholder
 
@@ -156,24 +132,12 @@ public final class CharacterEntity {
             }
 
             root.addChild(entity)
-            usdzRoot = entity
             bodyRoot.isEnabled = false
             usingUSDZ = true
+            // 静止 idle：不播放任何动画，保持 USDZ 的绑定姿态。
         } catch {
             // 加载失败继续用占位角色
         }
-    }
-
-    @discardableResult
-    private func playFirstAnimation(in entity: Entity) -> Bool {
-        if let animation = entity.availableAnimations.first {
-            entity.playAnimation(animation.repeat())
-            return true
-        }
-        for child in entity.children {
-            if playFirstAnimation(in: child) { return true }
-        }
-        return false
     }
 
     /// 由外部每帧设置：位置 + 朝向 + 缩放。

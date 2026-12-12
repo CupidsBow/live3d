@@ -117,18 +117,11 @@ private struct StaticPreviewView: View {
         return UIImage(contentsOfFile: url.path)
     }
 
-    private var videoURL: URL? {
-        Bundle.main.url(forResource: "CharacterDance", withExtension: "mp4")
-    }
-
     var body: some View {
         ZStack(alignment: .bottom) {
             Color.black.ignoresSafeArea()
 
-            if let videoURL {
-                LoopingVideoView(url: videoURL)
-                    .ignoresSafeArea()
-            } else if let previewImage {
+            if let previewImage {
                 Image(uiImage: previewImage)
                     .resizable()
                     .scaledToFill()
@@ -138,7 +131,7 @@ private struct StaticPreviewView: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
 
-            if videoURL != nil || previewImage != nil {
+            if previewImage != nil {
                 LinearGradient(colors: [.clear, .black.opacity(0.88)],
                                startPoint: .center, endPoint: .bottom)
                     .frame(height: 240)
