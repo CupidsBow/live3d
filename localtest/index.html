@@ -136,6 +136,13 @@ new GLTFLoader().load('./models/koishi.glb',
       -(box.min.x + box.max.x) / 2 * s,
       -box.min.y * s,
       -(box.min.z + box.max.z) / 2 * s);
+    // 双面渲染（头发/裙子/兔耳等单面部件）
+    koishi.traverse(o => {
+      if (o.isMesh && o.material) {
+        const mats = Array.isArray(o.material) ? o.material : [o.material];
+        mats.forEach(m => { if (m) m.side = THREE.DoubleSide; });
+      }
+    });
     applyYaw();
     charGroup.visible = false;
     scene.add(koishi);
