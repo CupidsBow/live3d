@@ -38,6 +38,8 @@
   <h1>Live3D · 3D 场景预览</h1>
   <label>模型朝向 <input type="range" id="yaw" min="-180" max="180" value="180" step="5">
     <span id="yawV" style="min-width:34px">180°</span></label>
+  <label>脚底偏移 <input type="range" id="yOff" min="-80" max="80" value="0" step="2">
+    <span id="yOffV" style="min-width:34px">0mm</span></label>
   <div class="row"><span>相机</span><b id="camInfo">—</b></div>
   <div class="row"><span>模型</span><b id="modelInfo">加载中…</b></div>
   <div><button id="reset">重置视角</button></div>
@@ -117,6 +119,13 @@ scene.add(charGroup);
 // ─── 加载真实 Koishi 模型 ────────────────────────────────────────────────
 const modelInfo = document.getElementById('modelInfo');
 let koishi = null;
+let koishiBaseY = 0;
+
+function applyYOff() {
+  const v = parseFloat(document.getElementById('yOff').value) / 1000;
+  document.getElementById('yOffV').textContent = (v * 1000).toFixed(0) + 'mm';
+  if (koishi) koishi.position.y = koishiBaseY + v;
+}
 
 function applyYaw() {
   const deg = parseFloat(document.getElementById('yaw').value);
@@ -131,10 +140,11 @@ new GLTFLoader().load('./models/koishi.glb',
     const size = box.getSize(new THREE.Vector3());
     const s = CHAR_HEIGHT / Math.max(size.y, 0.001);
     koishi.scale.setScalar(s);
-    // 居中 + 脚底对齐 y=0
+    // 居中 + 脚底对齐 y=0（koishiBaseY 保存对齐后的基础 Y，供脚底偏移微调）
+    koishiBaseY = -box.min.y * s;
     koishi.position.set(
       -(box.min.x + box.max.x) / 2 * s,
-      -box.min.y * s,
+      koishiBaseY,
       -(box.min.z + box.max.z) / 2 * s);
     // 双面渲染（头发/裙子/兔耳等单面部件）
     koishi.traverse(o => {
@@ -153,6 +163,7 @@ new GLTFLoader().load('./models/koishi.glb',
 );
 
 document.getElementById('yaw').addEventListener('input', applyYaw);
+document.getElementById('yOff').addEventListener('input', applyYOff);
 document.getElementById('reset').onclick = () => {
   camera.position.set(0.15, 0.42, -0.85);
   controls.target.set(0, 0.15, 0);
