@@ -106,6 +106,10 @@ scene.add(new THREE.AmbientLight(0x445566, 1.5));
   })));
 }
 
+// ─── 角色容器（占位角色 / Koishi 都挂这里，统一做待机动画）───────────────
+const charRoot = new THREE.Group();
+scene.add(charRoot);
+
 // ─── 占位人物（几何体拼的角色，脚踩 y=0，眼睛朝 -Z = 用户方向）────────────
 const charGroup = new THREE.Group();
 {
@@ -128,7 +132,7 @@ const charGroup = new THREE.Group();
   for (const s of [-1, 1]) { add(new THREE.CylinderGeometry(0.012, 0.012, 0.13, 12), skin, s * 0.048, 0.180, 0); add(new THREE.SphereGeometry(0.015, 12, 12), skin, s * 0.048, 0.112, 0); }
 }
 charGroup.scale.setScalar(CHAR_HEIGHT / 0.34);  // 占位角色设计高度约 0.34m，缩放到目标高度 1m
-scene.add(charGroup);
+charRoot.add(charGroup);
 
 // ─── 加载真实 Koishi 模型 ────────────────────────────────────────────────
 const modelInfo = document.getElementById('modelInfo');
@@ -147,8 +151,7 @@ function applyYaw() {
   if (koishi) koishi.rotation.y = THREE.MathUtils.degToRad(deg);
 }
 
-let mixer = null;
-new GLTFLoader().load('./models/koishi_animated.glb',
+new GLTFLoader().load('./models/koishi.glb',
   (gltf) => {
     koishi = gltf.scene;
     const box = new THREE.Box3().setFromObject(koishi);
@@ -174,17 +177,8 @@ new GLTFLoader().load('./models/koishi_animated.glb',
     });
     applyYaw();
     charGroup.visible = false;
-    scene.add(koishi);
-    // 播放骨骼动画（循环）
-    if (gltf.animations && gltf.animations.length) {
-      mixer = new THREE.AnimationMixer(koishi);
-      const action = mixer.clipAction(gltf.animations[0]);
-      action.setLoop(THREE.LoopRepeat, Infinity);
-      action.play();
-      modelInfo.textContent = 'Koishi 动画 ' + gltf.animations[0].duration.toFixed(1) + 's · 高 ' + (size.y * s).toFixed(3) + ' m';
-    } else {
-      modelInfo.textContent = 'Koishi（无动画）高 ' + (size.y * s).toFixed(3) + ' m';
-    }
+    charRoot.add(koishi);
+    modelInfo.textContent = 'Koishi (glTF) 高 ' + (size.y * s).toFixed(3) + ' m';
   },
   undefined,
   (err) => { modelInfo.textContent = '模型加载失败，用占位角色'; console.error(err); }
@@ -198,12 +192,27 @@ document.getElementById('reset').onclick = () => {
   controls.update();
 };
 
+// ─── 程序化自然待机（呼吸 + 重心微移 + 轻微摆动）──────────────────────────
+const idleClock = new THREE.Clock();
+let idleTime = 0;
+
+function animateIdle(dt) {
+  idleTime += dt;
+  const t = idleTime;
+  const amp = CHAR_HEIGHT * 0.02;   // 幅度随身高缩放（2% 身高）
+  // 呼吸：整体轻微上下起伏（约 0.25Hz，4 秒一次）
+  charRoot.position.y = Math.sin(t * 1.57) * amp;
+  // 重心：极轻微左右转移（很慢）
+  charRoot.position.x = Math.sin(t * 0.6) * amp * 0.6;
+  // 轻微摆动：绕 Y 极轻微晃动
+  charRoot.rotation.y = Math.sin(t * 0.35) * 0.008;
+}
+
 // ─── 渲染循环 ────────────────────────────────────────────────────────────
 const camInfo = document.getElementById('camInfo');
-const clock = new THREE.Clock();
 renderer.setAnimationLoop(() => {
-  const delta = clock.getDelta();
-  if (mixer) mixer.update(delta);
+  const dt = idleClock.getDelta();
+  animateIdle(dt);
   controls.update();
   camInfo.textContent = `(${(camera.position.x * 100).toFixed(0)}, ${(camera.position.y * 100).toFixed(0)}, ${(camera.position.z * 100).toFixed(0)}) cm`;
   renderer.render(scene, camera);
