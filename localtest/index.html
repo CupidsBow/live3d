@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Live3D 场景预览（本地测试）</title>
+<title>Live3D 场景预览</title>
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #000; }
   body { font-family: -apple-system, "Segoe UI", "PingFang SC", sans-serif; color: #fff; }
@@ -12,7 +12,7 @@
     position: absolute; top: 12px; left: 12px;
     background: rgba(20,20,24,0.85); border: 1px solid #333;
     border-radius: 10px; padding: 12px 14px;
-    font-size: 12px; line-height: 1.6; min-width: 230px;
+    font-size: 12px; line-height: 1.7; min-width: 220px;
     backdrop-filter: blur(6px);
   }
   #panel h1 { font-size: 14px; margin: 0 0 8px; font-weight: 600; }
@@ -20,13 +20,10 @@
   #panel input[type=range] { flex: 1; accent-color: #2dd4bf; }
   #panel .row { display: flex; justify-content: space-between; color: #9ca3af; }
   #panel .row b { color: #e5e7eb; font-weight: 500; }
-  #panel .seg { display: flex; gap: 4px; margin: 6px 0; }
-  #panel .seg button {
-    flex: 1; background: #1f2937; color: #9ca3af; border: 1px solid #374151;
-    border-radius: 6px; padding: 5px 0; font-size: 12px; cursor: pointer;
+  #panel button {
+    background: #2dd4bf; color: #04211d; border: 0; border-radius: 6px;
+    padding: 5px 10px; font-size: 12px; font-weight: 600; cursor: pointer; margin-top: 4px;
   }
-  #panel .seg button.on { background: #2dd4bf; color: #04211d; border-color: #2dd4bf; font-weight: 600; }
-  button.act { background: #2dd4bf; color: #04211d; border: 0; border-radius: 6px; padding: 5px 10px; font-size: 12px; font-weight: 600; cursor: pointer; }
   #hint { position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%);
     color: #9ca3af; font-size: 11px; background: rgba(0,0,0,0.5); padding: 4px 10px; border-radius: 10px; }
 </style>
@@ -35,27 +32,15 @@
 <canvas id="c"></canvas>
 
 <div id="panel">
-  <h1>Live3D · 本地预览</h1>
-
-  <div class="seg" id="segMode">
-    <button data-v="orbit">Orbit 相机</button>
-    <button data-v="offaxis" class="on">离轴投影</button>
-  </div>
-
-  <label>铰链角 <input type="range" id="fold" min="90" max="180" value="90" step="1">
-    <span id="foldV" style="min-width:34px">90°</span></label>
-  <label>眼睛距离 <input type="range" id="eyeZ" min="150" max="800" value="400" step="10">
-    <span id="eyeZV" style="min-width:44px">400mm</span></label>
-
-  <div class="row"><span>眼睛位置</span><b id="eyeInfo">—</b></div>
-  <div class="row"><span>地板半屏</span><b id="floorInfo">—</b></div>
-  <div class="row"><span>竖立半屏</span><b id="wallInfo">—</b></div>
+  <h1>Live3D 场景预览</h1>
+  <label>模型朝向 <input type="range" id="yaw" min="-180" max="180" value="0" step="5">
+    <span id="yawV" style="min-width:34px">0°</span></label>
+  <div class="row"><span>相机位置</span><b id="camInfo">—</b></div>
   <div class="row"><span>模型</span><b id="modelInfo">加载中…</b></div>
-
-  <div style="margin-top:8px"><button class="act" id="reset">重置</button></div>
+  <div><button id="reset">重置视角</button></div>
 </div>
 
-<div id="hint">离轴投影：移动鼠标 = 移动眼睛（视差）· 滚轮 = 眼睛距离</div>
+<div id="hint">左键拖动旋转 · 滚轮缩放 · 右键拖动平移</div>
 
 <script type="importmap">
 { "imports": { "three": "./libs/three.module.js" } }
@@ -66,10 +51,7 @@ import * as THREE from 'three';
 import { OrbitControls } from './libs/OrbitControls.js';
 import { GLTFLoader } from './libs/GLTFLoader.js';
 
-// ─── 尺寸（米，与 Live3DCore.PanelGeometry 一致）─────────────────────────
-const PANEL_W = 0.1577, PANEL_H = 0.1109;
-const HALF_W = PANEL_W / 2, HALF_H = PANEL_H / 4;
-const CHAR_HEIGHT = 0.34;
+const CHAR_HEIGHT = 0.34;   // 人物目标高度（米）
 
 // ─── 渲染器 / 场景 / 相机 ────────────────────────────────────────────────
 const canvas = document.getElementById('c');
@@ -81,45 +63,32 @@ renderer.setClearColor(0x000000, 1);
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x000000);
 
+// 正视人物（副屏视角）：相机在人物前方 0.62m、高 0.21m，看胸口
 const camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 0.001, 100);
-camera.position.set(0.28, 0.34, -0.65);
+camera.position.set(0, 0.21, -0.62);
 
 const controls = new OrbitControls(camera, canvas);
-controls.target.set(0, 0.15, -0.02);
+controls.target.set(0, 0.17, 0);
 controls.enableDamping = true;
 controls.dampingFactor = 0.08;
+controls.update();
 
 // ─── 光照 ────────────────────────────────────────────────────────────────
 const key = new THREE.DirectionalLight(0xffffff, 3.0); key.position.set(0, 2, -1).normalize(); scene.add(key);
 const fill = new THREE.DirectionalLight(0xb3d9ff, 1.5); fill.position.set(-1, 0.8, 0.5).normalize(); scene.add(fill);
 scene.add(new THREE.AmbientLight(0x334455, 1.2));
 
-// ─── 点阵地面 ────────────────────────────────────────────────────────────
-const dotGeo = new THREE.BufferGeometry();
+// ─── 点阵地面（y=0，白色点阵）─────────────────────────────────────────────
 {
   const pts = [], half = 2.4, step = 0.04;
   for (let x = -half; x <= half; x += step)
     for (let z = -half; z <= half; z += step) pts.push(x, 0, z);
-  dotGeo.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+  scene.add(new THREE.Points(geo, new THREE.PointsMaterial({ color: 0xffffff, size: 0.007, sizeAttenuation: true })));
 }
-scene.add(new THREE.Points(dotGeo, new THREE.PointsMaterial({ color: 0xffffff, size: 0.007, sizeAttenuation: true })));
 
-// ─── 铰链轴 ──────────────────────────────────────────────────────────────
-scene.add(new THREE.Line(
-  new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-0.1, 0, 0), new THREE.Vector3(0.1, 0, 0)]),
-  new THREE.LineBasicMaterial({ color: 0x888888 })));
-
-// ─── 两个半屏几何（半透明，表示屏幕）──────────────────────────────────────
-function panelMesh(color) {
-  const geo = new THREE.PlaneGeometry(PANEL_W, PANEL_H / 2);
-  const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.15, side: THREE.DoubleSide }));
-  m.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo), new THREE.LineBasicMaterial({ color: 0x3aa0ff, transparent: true, opacity: 0.8 })));
-  return m;
-}
-const wall = panelMesh(0x224466); wall.position.set(0, HALF_H, 0); scene.add(wall);
-const floorGroup = new THREE.Group(); const floor = panelMesh(0x442222); floorGroup.add(floor); scene.add(floorGroup);
-
-// ─── 占位人物（加载 glTF 前显示）──────────────────────────────────────────
+// ─── 占位人物（glTF 加载前显示，脚踩原点、朝 -Z 用户方向）─────────────────
 const charGroup = new THREE.Group();
 {
   const teal = new THREE.MeshStandardMaterial({ color: 0x2edbd0, roughness: 0.5 });
@@ -136,169 +105,52 @@ const charGroup = new THREE.Group();
   for (const s of [-1, 1]) { const t = add(new THREE.CylinderGeometry(0.014, 0.014, 0.17, 12), teal, s * 0.050, 0.215, -0.005); t.rotation.z = s * 0.18; }
   for (const s of [-1, 1]) { add(new THREE.CylinderGeometry(0.012, 0.012, 0.13, 12), skin, s * 0.048, 0.180, 0); add(new THREE.SphereGeometry(0.015, 12, 12), skin, s * 0.048, 0.112, 0); }
 }
-charGroup.position.set(0, 0, -HALF_H);
 scene.add(charGroup);
-
-// ─── 眼睛指示球（离轴投影模式显示）────────────────────────────────────────
-const eyeMarker = new THREE.Mesh(
-  new THREE.SphereGeometry(0.012, 16, 16),
-  new THREE.MeshBasicMaterial({ color: 0xff4444 })
-);
-eyeMarker.visible = false;
-scene.add(eyeMarker);
-
-// ─── 折叠几何 ────────────────────────────────────────────────────────────
-const foldSlider = document.getElementById('fold'), foldV = document.getElementById('foldV');
-const eyeZSlider = document.getElementById('eyeZ'), eyeZV = document.getElementById('eyeZV');
-let foldTheta = Math.PI / 2;
-
-function applyFold() {
-  foldTheta = THREE.MathUtils.degToRad(parseFloat(foldSlider.value));
-  foldV.textContent = foldSlider.value + '°';
-  floorGroup.rotation.x = Math.PI - foldTheta;
-  floor.rotation.x = Math.PI / 2;
-  floor.position.set(0, -HALF_H, 0);
-}
-applyFold();
-foldSlider.addEventListener('input', applyFold);
-eyeZSlider.addEventListener('input', () => { eyeZV.textContent = eyeZSlider.value + 'mm'; });
-
-// ─── 半屏的 pa/pb/pc（左下/右下/左上，世界坐标，随折叠角）───────────────────
-function wallScreen() {
-  return {
-    pa: new THREE.Vector3(-HALF_W, 0, 0),
-    pb: new THREE.Vector3(HALF_W, 0, 0),
-    pc: new THREE.Vector3(-HALF_W, PANEL_H / 2, 0)
-  };
-}
-function floorScreen(theta) {
-  const rot = new THREE.Vector3(1, 0, 0), ang = Math.PI - theta;
-  const pa = new THREE.Vector3(-HALF_W, -PANEL_H / 2, 0).applyAxisAngle(rot, ang);
-  const pb = new THREE.Vector3(HALF_W, -PANEL_H / 2, 0).applyAxisAngle(rot, ang);
-  const pc = new THREE.Vector3(-HALF_W, 0, 0).applyAxisAngle(rot, ang);
-  return { pa, pb, pc };
-}
-
-// ─── 离轴投影（Kooima，复刻 Duholo offAxis）───────────────────────────────
-const _vr = new THREE.Vector3(), _vu = new THREE.Vector3(), _vn = new THREE.Vector3();
-const _va = new THREE.Vector3(), _vb = new THREE.Vector3(), _vc = new THREE.Vector3(), _m = new THREE.Matrix4();
-function offAxis(s, pe) {
-  _vr.subVectors(s.pb, s.pa).normalize();
-  _vu.subVectors(s.pc, s.pa).normalize();
-  _vn.crossVectors(_vr, _vu).normalize();
-  _va.subVectors(s.pa, pe); _vb.subVectors(s.pb, pe); _vc.subVectors(s.pc, pe);
-  let d = -_va.dot(_vn); if (d < 0.02) d = 0.02;
-  const n = 0.01, f = 50;
-  camera.projectionMatrix.makePerspective(
-    _vr.dot(_va) * n / d, _vr.dot(_vb) * n / d,
-    _vu.dot(_vc) * n / d, _vu.dot(_va) * n / d,
-    n, f);
-  camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
-  _m.makeBasis(_vr, _vu, _vn);
-  camera.quaternion.setFromRotationMatrix(_m);
-  camera.position.copy(pe);
-  camera.updateMatrixWorld(true);
-}
-
-// ─── 模式 / 眼睛位置 ──────────────────────────────────────────────────────
-let mode = 'offaxis';
-const eye = new THREE.Vector3(0, 0.30, -0.40);
-const mouse = new THREE.Vector2(0, 0);
-
-document.getElementById('segMode').addEventListener('click', e => {
-  const b = e.target.closest('button'); if (!b) return;
-  mode = b.dataset.v;
-  document.querySelectorAll('#segMode button').forEach(x => x.classList.toggle('on', x === b));
-  if (mode === 'orbit') { controls.enabled = true; eyeMarker.visible = false; }
-  else { controls.enabled = false; eyeMarker.visible = true; }
-  document.getElementById('hint').textContent =
-    mode === 'offaxis' ? '离轴投影：移动鼠标 = 移动眼睛（视差）· 滚轮 = 眼睛距离'
-                       : 'Orbit 相机：左键旋转 · 滚轮缩放 · 右键平移';
-});
-
-canvas.addEventListener('pointermove', e => {
-  mouse.x = (e.clientX / innerWidth) * 2 - 1;
-  mouse.y = -(e.clientY / innerHeight) * 2 + 1;
-});
-canvas.addEventListener('wheel', e => {
-  if (mode === 'offaxis') {
-    const z = eye.z + (e.deltaY > 0 ? 0.02 : -0.02);
-    eye.z = THREE.MathUtils.clamp(z, -0.8, -0.15);
-  }
-});
-
-document.getElementById('reset').onclick = () => {
-  camera.position.set(0.28, 0.34, -0.65);
-  controls.target.set(0, 0.15, -0.02);
-  eye.set(0, 0.30, -0.40);
-  eyeZSlider.value = 400; eyeZV.textContent = '400mm';
-  controls.update();
-};
 
 // ─── 加载真实 Koishi 模型 ────────────────────────────────────────────────
 const modelInfo = document.getElementById('modelInfo');
-const loader = new GLTFLoader();
-loader.load('./models/koishi.glb',
+let koishi = null;
+
+function applyYaw() {
+  const deg = parseFloat(document.getElementById('yaw').value);
+  document.getElementById('yawV').textContent = deg + '°';
+  if (koishi) koishi.rotation.y = THREE.MathUtils.degToRad(deg);
+}
+
+new GLTFLoader().load('./models/koishi.glb',
   (gltf) => {
-    const model = gltf.scene;
-    const box = new THREE.Box3().setFromObject(model);
+    koishi = gltf.scene;
+    const box = new THREE.Box3().setFromObject(koishi);
     const size = box.getSize(new THREE.Vector3());
-    const height = Math.max(size.y, 0.001);
-    const s = CHAR_HEIGHT / height;
-    model.scale.setScalar(s);
-    model.position.set(-(box.min.x + box.max.x) / 2 * s, -box.min.y * s, -(box.min.z + box.max.z) / 2 * s);
-    model.position.z -= HALF_H;   // 站到 floor 中心
-    // 朝向：glTF 默认朝向可能不同，这里绕 Y 转 180° 让角色面朝 -Z（用户）
-    model.rotation.y = Math.PI;
+    const s = CHAR_HEIGHT / Math.max(size.y, 0.001);
+    koishi.scale.setScalar(s);
+    // 缩放后居中并把脚底对齐到 y=0
+    koishi.position.set(
+      -(box.min.x + box.max.x) / 2 * s,
+      -box.min.y * s,
+      -(box.min.z + box.max.z) / 2 * s);
+    applyYaw();
     charGroup.visible = false;
-    scene.add(model);
+    scene.add(koishi);
     modelInfo.textContent = 'Koishi (glTF)';
   },
   undefined,
-  (err) => { modelInfo.textContent = '模型加载失败，用占位角色'; console.error(err); }
+  (err) => { modelInfo.textContent = '加载失败，用占位角色'; console.error(err); }
 );
 
-// ─── 渲染循环 + HUD ────────────────────────────────────────────────────────
-const fmt = v => v.map(n => (n * 100).toFixed(1) + 'cm').join(', ');
-const eyeInfo = document.getElementById('eyeInfo');
-const floorInfo = document.getElementById('floorInfo');
-const wallInfo = document.getElementById('wallInfo');
+document.getElementById('yaw').addEventListener('input', applyYaw);
+document.getElementById('reset').onclick = () => {
+  camera.position.set(0, 0.21, -0.62);
+  controls.target.set(0, 0.17, 0);
+  controls.update();
+};
 
+// ─── 渲染循环 ────────────────────────────────────────────────────────────
+const camInfo = document.getElementById('camInfo');
 renderer.setAnimationLoop(() => {
-  const W = innerWidth, H = innerHeight;
-
-  if (mode === 'offaxis') {
-    // 眼睛跟随鼠标（映射到屏幕前方平面），z 用滚轮调
-    const eyeDist = parseFloat(eyeZSlider.value) / 1000;
-    eye.x = mouse.x * 0.20;
-    eye.y = 0.30 + mouse.y * 0.18;
-    eye.z = -eyeDist;
-    eyeMarker.position.copy(eye);
-    eyeMarker.visible = true;
-
-    renderer.setScissorTest(true);
-    // wall（上半）
-    renderer.setViewport(0, H / 2, W, H / 2);
-    renderer.setScissor(0, H / 2, W, H / 2);
-    offAxis(wallScreen(), eye);
-    renderer.render(scene, camera);
-    // floor（下半）
-    renderer.setViewport(0, 0, W, H / 2);
-    renderer.setScissor(0, 0, W, H / 2);
-    offAxis(floorScreen(foldTheta), eye);
-    renderer.render(scene, camera);
-    renderer.setScissorTest(false);
-    renderer.setViewport(0, 0, W, H);
-  } else {
-    controls.update();
-    eyeMarker.visible = false;
-    renderer.render(scene, camera);
-  }
-
-  eyeInfo.textContent = fmt([eye.x, eye.y, eye.z]);
-  const fc = new THREE.Vector3(0, -HALF_H, 0).applyAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI - foldTheta);
-  floorInfo.textContent = fmt([fc.x, fc.y, fc.z]);
-  wallInfo.textContent = fmt([0, HALF_H, 0]);
+  controls.update();
+  camInfo.textContent = `(${(camera.position.x * 100).toFixed(0)}, ${(camera.position.y * 100).toFixed(0)}, ${(camera.position.z * 100).toFixed(0)}) cm`;
+  renderer.render(scene, camera);
 });
 
 addEventListener('resize', () => {
