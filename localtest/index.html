@@ -160,6 +160,10 @@ new GLTFLoader().load('./models/koishi.glb',
       -(box.min.x + box.max.x) / 2 * s,
       koishiBaseY,
       -(box.min.z + box.max.z) / 2 * s);
+    // 调试：输出模型原始包围盒和缩放后的实际高度
+    console.log('[Koishi] box.minY=', box.min.y, 'box.maxY=', box.max.y,
+      '原始高度=', size.y, 'scale=', s, '缩放后高度=', (size.y * s).toFixed(3), 'm');
+    window.__koishiSize = { boxMinY: box.min.y, boxMaxY: box.max.y, sizeY: size.y, scale: s, heightAfter: size.y * s };
     // 双面渲染（头发/裙子/兔耳等单面部件）
     koishi.traverse(o => {
       if (o.isMesh && o.material) {
@@ -170,7 +174,7 @@ new GLTFLoader().load('./models/koishi.glb',
     applyYaw();
     charGroup.visible = false;
     scene.add(koishi);
-    modelInfo.textContent = 'Koishi (glTF)';
+    modelInfo.textContent = 'Koishi (glTF) 高 ' + (size.y * s).toFixed(3) + ' m';
   },
   undefined,
   (err) => { modelInfo.textContent = '模型加载失败，用占位角色'; console.error(err); }
