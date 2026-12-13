@@ -3,8 +3,19 @@ import bpy, os
 scene = bpy.context.scene
 scene.frame_set(1)  # 静止第一帧
 
-# ── 修复材质：不透明为主，真正透明的单独 BLEND，全部双面 ──
-# 透明部件（按材质名判断，Koishi 兔女郎：网袜/丝袜/眼泪/线带/半透明 morph）
+# ── 删除 MMD 刚体网格（碰撞体，不是可见模型，会遮挡身体）──
+for obj in list(bpy.data.objects):
+    if obj.type != 'MESH':
+        continue
+    mats = obj.data.materials
+    if mats and all(m and ('rigid' in m.name.lower()) for m in mats):
+        bpy.data.objects.remove(obj, do_unlink=True)
+
+rigid = bpy.data.objects.get('rigidbodies')
+if rigid is not None:
+    bpy.data.objects.remove(rigid, do_unlink=True)
+
+# ── 材质：不透明为主，真正透明的单独 BLEND，全部双面 ──
 TRANSPARENT_KEYWORDS = ['網', 'タイツ', '涙', 'コード', 'コード先', 'モーフ', 'ハイライト']
 
 for mat in bpy.data.materials:
@@ -14,24 +25,16 @@ for mat in bpy.data.materials:
     bsdf = next((n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED'), None)
     if bsdf is None:
         continue
-
     name = mat.name
-    is_transparent = any(k in name for k in TRANSPARENT_KEYWORDS)
-
-    if is_transparent:
+    if any(k in name for k in TRANSPARENT_KEYWORDS):
         mat.blend_method = 'BLEND'
     else:
         mat.blend_method = 'OPAQUE'
-        # 断开 Alpha 输入，设回 1.0
         for link in list(nt.links):
             if link.to_socket == bsdf.inputs['Alpha']:
                 nt.links.remove(link)
         bsdf.inputs['Alpha'].default_value = 1.0
-
-    # 全部双面，避免头发/裙子/兔耳背面被剔除
     mat.use_backface_culling = False
-
-bpy.ops.wm.save_as_mainfile(filepath=r"D:\live3d\work\koishi-usd.blend")
 
 out = r"D:\live3d\localtest\models\koishi.glb"
 os.makedirs(os.path.dirname(out), exist_ok=True)
