@@ -16,13 +16,13 @@ public enum FoldKinematics {
         geometry.panelFrame(id, hingeAngle: hingeAngle)
     }
 
-    /// floor 半屏的折叠旋转角（弧度）：θ=π 展开时 0，θ=π/2 时 +π/2。
-    public static func floorRotation(hingeAngle: Float,
-                                     geometry: PanelGeometry) -> Float {
-        .pi - clamp(hingeAngle, 0, .pi)
+    /// 折叠旋转角 φ（弧度）：θ=π 展开时 0，θ=π/2 时 +π/2。上屏绕铰链旋转此角。
+    public static func foldRotation(hingeAngle: Float,
+                                    geometry: PanelGeometry) -> Float {
+        geometry.foldRotation(for: hingeAngle)
     }
 
-    /// 完全展开（π）时两半共面、都竖直朝用户。
+    /// 完全展开（π）时两半共面（都平放在 y=0）。
     public static func isFlat(hingeAngle: Float, tolerance: Float = 0.001) -> Bool {
         abs(clamp(hingeAngle, 0, .pi) - .pi) <= tolerance
     }

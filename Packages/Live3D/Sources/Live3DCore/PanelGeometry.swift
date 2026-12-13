@@ -4,24 +4,25 @@ import simd
 /// iPhone Duo 的物理几何 + 摄像头安装位置。
 ///
 /// 所有长度单位：米。角度单位：弧度。
-/// 横屏笔记本式布局：铰链轴沿 +X（左右），完全展开（θ=π）时整屏竖直、屏幕朝用户（-Z）。
-/// - `.floor` 半屏（靠近用户）：对折后平放桌面，法线朝上（+Y），铺点阵地面，人物站在它中心。
-/// - `.wall` 半屏（远离用户）：保持竖直，法线朝用户（-Z），作背景墙。
+/// 横屏笔记本式，**原点 = 下板块屏幕中心 = 人物落脚点 (0,0,0)**。
+/// - `.floor`（下屏）：平放，与点阵平面（y=0）重合，中心在原点。
+/// - `.wall`（上屏）：从铰链竖起，随折叠角 θ 旋转。铰链在下屏远离用户一侧（+Z）边缘。
+/// - 摄像头位于上屏（wall），其世界坐标随折叠角变化。
 public struct PanelGeometry: Sendable, Equatable {
 
     /// 横屏长边（沿 X）宽度。iPhone Duo 竖屏 1878×2670 → 横屏宽约 0.1577m。
     public var panelWidth: Float
 
-    /// 横屏短边（沿 Y）高度。iPhone Duo ≈ 0.1109m。
+    /// 横屏短边（沿 Y，展开态）高度。iPhone Duo ≈ 0.1109m。
     public var panelHeight: Float
 
     /// 铰链轴（设备坐标系）。横屏笔记本式 = +X。
     public var hingeAxis: SIMD3<Float>
 
-    /// 屏下摄像头在竖立半屏（wall）局部坐标中的安装位置（x 右 / y 上，米）。待真机标定。
+    /// 屏下摄像头在上屏（wall）局部坐标中的安装位置（x 右 / y 上，米）。待真机标定。
     public var cameraOffsetInWallPanel: SIMD2<Float>
 
-    /// 摄像头沿半屏法线的偏移（通常为 0）。
+    /// 摄像头沿上屏法线的偏移（通常为 0）。
     public var cameraZOffset: Float
 
     public init(panelWidth: Float = 0.1577,
@@ -38,40 +39,47 @@ public struct PanelGeometry: Sendable, Equatable {
 
     public static let iPhoneDuo = PanelGeometry()
 
-    /// floor 半屏的折叠旋转角：θ=π（展开）→ 0；θ=π/2（90°）→ +π/2（从竖直 -Z 翻到平放 +Y）。
-    public func floorRotation(for hingeAngle: Float) -> simd_quatf {
-        let angle = clamp(hingeAngle, 0, .pi)
-        let axis = safeNormalize(hingeAxis, fallback: SIMD3<Float>(1, 0, 0))
-        return simd_quatf(angle: .pi - angle, axis: axis)
+    /// 每半屏沿 X 的半宽。
+    public var halfWidth: Float { panelWidth / 2 }
+
+    /// 每半屏的「半深」：下屏平放后沿 Z 的一半（= 短边一半的一半）。
+    public var halfDepth: Float { panelHeight / 4 }
+
+    /// 铰链在下屏 +Z 边缘的 Z 坐标。
+    public var hingeZ: Float { halfDepth }
+
+    /// 折叠旋转角 φ = π - θ：展开（θ=π）为 0，90° 折叠（θ=π/2）为 π/2。
+    public func foldRotation(for hingeAngle: Float) -> Float {
+        .pi - clamp(hingeAngle, 0, .pi)
     }
 
     public func panelFrame(_ id: PanelID, hingeAngle: Float) -> PanelFrame {
-        let halfWidth = panelWidth / 2
-        let halfHeight = panelHeight / 4
+        let phi = foldRotation(for: hingeAngle)
 
         switch id {
         case .floor:
-            let q = floorRotation(for: hingeAngle)
-            // 展开态中心在铰链下方 -Y、法线 -Z；对折后绕 +X 轴转到平放（法线 +Y）。
+            // 下屏恒平放，y=0，中心 = 原点。
             return PanelFrame(
                 id: .floor,
-                center: q.act(SIMD3<Float>(0, -halfHeight, 0)),
-                right: q.act(SIMD3<Float>(1, 0, 0)),
-                up: q.act(SIMD3<Float>(0, 1, 0)),
-                normal: q.act(SIMD3<Float>(0, 0, -1)),
+                center: .zero,
+                right: SIMD3<Float>(1, 0, 0),
+                up: SIMD3<Float>(0, 0, 1),
+                normal: SIMD3<Float>(0, 1, 0),
                 halfWidth: halfWidth,
-                halfHeight: halfHeight
+                halfHeight: halfDepth
             )
         case .wall:
-            // 竖立半屏保持竖直朝用户，中心在铰链上方 +Y。
+            // 上屏绕铰链（X 轴，z = hingeZ）旋转 φ。展开时与下屏共面（normal +Y），90° 时竖直（normal -Z）。
+            let sinPhi = sin(phi)
+            let cosPhi = cos(phi)
             return PanelFrame(
                 id: .wall,
-                center: SIMD3<Float>(0, halfHeight, 0),
+                center: SIMD3<Float>(0, halfDepth * sinPhi, hingeZ + halfDepth * cosPhi),
                 right: SIMD3<Float>(1, 0, 0),
-                up: SIMD3<Float>(0, 1, 0),
-                normal: SIMD3<Float>(0, 0, -1),
+                up: SIMD3<Float>(0, sinPhi, cosPhi),
+                normal: SIMD3<Float>(0, cosPhi, -sinPhi),
                 halfWidth: halfWidth,
-                halfHeight: halfHeight
+                halfHeight: halfDepth
             )
         }
     }
@@ -83,7 +91,7 @@ public struct PanelGeometry: Sendable, Equatable {
         ]
     }
 
-    /// 摄像头位姿：位于竖立半屏（wall），光轴沿 wall 法线（-Z，朝用户）。
+    /// 摄像头位姿：位于上屏（wall），随折叠角变化。光轴沿上屏法线（-Z 朝用户）。
     public func cameraTransform(hingeAngle: Float) -> RigidTransform {
         let panel = panelFrame(.wall, hingeAngle: hingeAngle)
         let position = panel.center
@@ -93,18 +101,13 @@ public struct PanelGeometry: Sendable, Equatable {
         return RigidTransform(position: position, rotation: panel.rotation)
     }
 
-    /// 相机坐标系中的眼位 → 设备坐标系眼位。
+    /// 相机坐标系中的眼位 → 世界坐标系眼位（相对原点 = 人物落脚点）。
     public func eyeInDevice(fromCamera eyeCamera: SIMD3<Float>, hingeAngle: Float) -> SIMD3<Float> {
         cameraTransform(hingeAngle: hingeAngle).point(eyeCamera)
     }
 
-    /// 没有追踪数据时的默认眼位：平放半屏中心前方 0.4m、上方 0.35m。
+    /// 没有追踪数据时的默认眼位：人物面部前方平视。
     public func nominalEyeDevice(hingeAngle: Float) -> SIMD3<Float> {
-        let floor = panelFrame(.floor, hingeAngle: hingeAngle)
-        let forward = safeNormalize(
-            projectOnPlane(SIMD3<Float>(0, 0, -1), up: floor.normal),
-            fallback: SIMD3<Float>(0, 0, -1)
-        )
-        return floor.center + forward * 0.40 + floor.normal * 0.35
+        SIMD3<Float>(0, 0.28, -0.40)
     }
 }

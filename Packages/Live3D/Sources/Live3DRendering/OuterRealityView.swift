@@ -52,8 +52,9 @@ private final class OuterSceneHost {
         camera.camera.near = 0.01
         camera.camera.far = 100
         camera.camera.fieldOfViewInDegrees = 42
-        camera.position = SIMD3<Float>(0, 0.21, -0.62)
-        camera.look(at: SIMD3<Float>(0, 0.17, 0),
+        // 相机固定在人物面部前方，平视人物
+        camera.position = SIMD3<Float>(0, 0.28, -0.50)
+        camera.look(at: SIMD3<Float>(0, 0.28, 0),
                      from: camera.position,
                      relativeTo: nil)
         anchor.addChild(camera)

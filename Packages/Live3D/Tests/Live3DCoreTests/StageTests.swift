@@ -16,18 +16,17 @@ final class StageTests: XCTestCase {
                    halfHeight: 1)
     }
 
-    func testFlatFloorKeepsCharacterUprightFacingUser() {
+    func testCharacterStandsAtOriginFacingUser() {
         let t = StagePlanner.modelTransform(floorFrame: horizontalFloor(), config: StageConfig())
 
-        let up = t.rotation.act(SIMD3<Float>(0, 1, 0))
-        XCTAssertEqual(up.x, 0, accuracy: 1e-5)
-        XCTAssertEqual(up.y, 1, accuracy: 1e-5)
-        XCTAssertEqual(up.z, 0, accuracy: 1e-5)
-
-        // 角色局部 +Z（正面）朝向用户（-Z）
-        let forward = t.rotation.act(SIMD3<Float>(0, 0, 1))
-        XCTAssertEqual(forward.z, -1, accuracy: 1e-5)
+        // 人物站原点（脚踩 (0,0,0)）
         XCTAssertEqual(t.position, .zero, accuracy: 1e-6)
+        // 站立方向 +Y
+        let up = t.rotation.act(SIMD3<Float>(0, 1, 0))
+        XCTAssertEqual(up, SIMD3<Float>(0, 1, 0), accuracy: 1e-5)
+        // 正面朝用户（-Z）
+        let forward = t.rotation.act(SIMD3<Float>(0, 0, 1))
+        XCTAssertEqual(forward, SIMD3<Float>(0, 0, -1), accuracy: 1e-5)
     }
 
     func testLiftMovesCharacterAlongNormal() {
@@ -36,20 +35,9 @@ final class StageTests: XCTestCase {
         XCTAssertEqual(t.position.y, 0.1, accuracy: 1e-5)
     }
 
-    func testTiltedFloorKeepsCharacterPerpendicular() {
-        // 120° 折叠的倾斜地板
-        let floorFrame = geometry.panelFrame(.floor, hingeAngle: 2 * .pi / 3)
-        let t = StagePlanner.modelTransform(floorFrame: floorFrame, config: StageConfig())
-
-        let up = t.rotation.act(SIMD3<Float>(0, 1, 0))
-        XCTAssertEqual(up.x, floorFrame.normal.x, accuracy: 1e-4)
-        XCTAssertEqual(up.y, floorFrame.normal.y, accuracy: 1e-4)
-        XCTAssertEqual(up.z, floorFrame.normal.z, accuracy: 1e-4)
-    }
-
     func testBasisIsOrthonormal() {
-        let floorFrame = geometry.panelFrame(.floor, hingeAngle: 2 * .pi / 3)
-        let t = StagePlanner.modelTransform(floorFrame: floorFrame, config: StageConfig())
+        let wall = geometry.panelFrame(.wall, hingeAngle: 2 * .pi / 3)  // 120° 倾斜上屏
+        let t = StagePlanner.modelTransform(floorFrame: wall, config: StageConfig())
 
         let x = t.rotation.act(SIMD3<Float>(1, 0, 0))
         let y = t.rotation.act(SIMD3<Float>(0, 1, 0))
