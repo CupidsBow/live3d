@@ -147,7 +147,8 @@ function applyYaw() {
   if (koishi) koishi.rotation.y = THREE.MathUtils.degToRad(deg);
 }
 
-new GLTFLoader().load('./models/koishi.glb',
+let mixer = null;
+new GLTFLoader().load('./models/koishi_animated.glb',
   (gltf) => {
     koishi = gltf.scene;
     const box = new THREE.Box3().setFromObject(koishi);
@@ -174,7 +175,16 @@ new GLTFLoader().load('./models/koishi.glb',
     applyYaw();
     charGroup.visible = false;
     scene.add(koishi);
-    modelInfo.textContent = 'Koishi (glTF) 高 ' + (size.y * s).toFixed(3) + ' m';
+    // 播放骨骼动画（循环）
+    if (gltf.animations && gltf.animations.length) {
+      mixer = new THREE.AnimationMixer(koishi);
+      const action = mixer.clipAction(gltf.animations[0]);
+      action.setLoop(THREE.LoopRepeat, Infinity);
+      action.play();
+      modelInfo.textContent = 'Koishi 动画 ' + gltf.animations[0].duration.toFixed(1) + 's · 高 ' + (size.y * s).toFixed(3) + ' m';
+    } else {
+      modelInfo.textContent = 'Koishi（无动画）高 ' + (size.y * s).toFixed(3) + ' m';
+    }
   },
   undefined,
   (err) => { modelInfo.textContent = '模型加载失败，用占位角色'; console.error(err); }
@@ -190,7 +200,10 @@ document.getElementById('reset').onclick = () => {
 
 // ─── 渲染循环 ────────────────────────────────────────────────────────────
 const camInfo = document.getElementById('camInfo');
+const clock = new THREE.Clock();
 renderer.setAnimationLoop(() => {
+  const delta = clock.getDelta();
+  if (mixer) mixer.update(delta);
   controls.update();
   camInfo.textContent = `(${(camera.position.x * 100).toFixed(0)}, ${(camera.position.y * 100).toFixed(0)}, ${(camera.position.z * 100).toFixed(0)}) cm`;
   renderer.render(scene, camera);
