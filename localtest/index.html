@@ -23,6 +23,12 @@
   #panel input[type=range] { flex: 1; accent-color: #2dd4bf; }
   #panel .row { display: flex; justify-content: space-between; color: #9ca3af; }
   #panel .row b { color: #e5e7eb; font-weight: 500; }
+  #panel .seg { display: flex; gap: 4px; margin: 8px 0; }
+  #panel .seg button {
+    flex: 1; background: #1f2937; color: #9ca3af; border: 1px solid #374151;
+    border-radius: 6px; padding: 5px 0; font-size: 12px; cursor: pointer;
+  }
+  #panel .seg button.on { background: #2dd4bf; color: #04211d; border-color: #2dd4bf; font-weight: 600; }
   #panel button {
     background: #2dd4bf; color: #04211d; border: 0; border-radius: 6px;
     padding: 5px 10px; font-size: 12px; font-weight: 600; cursor: pointer; margin-top: 4px;
@@ -36,6 +42,11 @@
 
 <div id="panel">
   <h1>Live3D · 3D 场景预览</h1>
+  <div class="seg" id="segModel">
+    <button data-v="koishi" class="on">Koishi</button>
+    <button data-v="yyb">YYB Miku</button>
+    <button data-v="rem">REM Miku</button>
+  </div>
   <label>模型朝向 <input type="range" id="yaw" min="-180" max="180" value="180" step="5">
     <span id="yawV" style="min-width:34px">180°</span></label>
   <label>脚底偏移 <input type="range" id="yOff" min="-80" max="80" value="0" step="2">
@@ -106,10 +117,6 @@ scene.add(new THREE.AmbientLight(0x445566, 1.5));
   })));
 }
 
-// ─── 角色容器（占位角色 / Koishi 都挂这里，统一做待机动画）───────────────
-const charRoot = new THREE.Group();
-scene.add(charRoot);
-
 // ─── 占位人物（几何体拼的角色，脚踩 y=0，眼睛朝 -Z = 用户方向）────────────
 const charGroup = new THREE.Group();
 {
@@ -132,57 +139,70 @@ const charGroup = new THREE.Group();
   for (const s of [-1, 1]) { add(new THREE.CylinderGeometry(0.012, 0.012, 0.13, 12), skin, s * 0.048, 0.180, 0); add(new THREE.SphereGeometry(0.015, 12, 12), skin, s * 0.048, 0.112, 0); }
 }
 charGroup.scale.setScalar(CHAR_HEIGHT / 0.34);  // 占位角色设计高度约 0.34m，缩放到目标高度 1m
-charRoot.add(charGroup);
+scene.add(charGroup);
 
-// ─── 加载真实 Koishi 模型 ────────────────────────────────────────────────
+// ─── 模型切换 ─────────────────────────────────────────────────────────────
+const MODELS = [
+  { id: 'koishi', name: 'Koishi', file: './models/koishi.glb' },
+  { id: 'yyb', name: 'YYB Miku', file: './models/yyb-miku.glb' },
+  { id: 'rem', name: 'REM Miku', file: './models/rem-miku.glb' },
+];
 const modelInfo = document.getElementById('modelInfo');
-let koishi = null;
-let koishiBaseY = 0;
+let currentModel = null;
+let currentBaseY = 0;
 
 function applyYOff() {
   const v = parseFloat(document.getElementById('yOff').value) / 1000;
   document.getElementById('yOffV').textContent = (v * 1000).toFixed(0) + 'mm';
-  if (koishi) koishi.position.y = koishiBaseY + v;
+  if (currentModel) currentModel.position.y = currentBaseY + v;
 }
 
 function applyYaw() {
   const deg = parseFloat(document.getElementById('yaw').value);
   document.getElementById('yawV').textContent = deg + '°';
-  if (koishi) koishi.rotation.y = THREE.MathUtils.degToRad(deg);
+  if (currentModel) currentModel.rotation.y = THREE.MathUtils.degToRad(deg);
 }
 
-new GLTFLoader().load('./models/koishi.glb',
-  (gltf) => {
-    koishi = gltf.scene;
-    const box = new THREE.Box3().setFromObject(koishi);
-    const size = box.getSize(new THREE.Vector3());
-    const s = CHAR_HEIGHT / Math.max(size.y, 0.001);
-    koishi.scale.setScalar(s);
-    // 居中 + 脚底对齐 y=0（koishiBaseY 保存对齐后的基础 Y，供脚底偏移微调）
-    koishiBaseY = -box.min.y * s;
-    koishi.position.set(
-      -(box.min.x + box.max.x) / 2 * s,
-      koishiBaseY,
-      -(box.min.z + box.max.z) / 2 * s);
-    // 调试：输出模型原始包围盒和缩放后的实际高度
-    console.log('[Koishi] box.minY=', box.min.y, 'box.maxY=', box.max.y,
-      '原始高度=', size.y, 'scale=', s, '缩放后高度=', (size.y * s).toFixed(3), 'm');
-    window.__koishiSize = { boxMinY: box.min.y, boxMaxY: box.max.y, sizeY: size.y, scale: s, heightAfter: size.y * s };
-    // 双面渲染（头发/裙子/兔耳等单面部件）
-    koishi.traverse(o => {
-      if (o.isMesh && o.material) {
-        const mats = Array.isArray(o.material) ? o.material : [o.material];
-        mats.forEach(m => { if (m) m.side = THREE.DoubleSide; });
-      }
-    });
-    applyYaw();
-    charGroup.visible = false;
-    charRoot.add(koishi);
-    modelInfo.textContent = 'Koishi (glTF) 高 ' + (size.y * s).toFixed(3) + ' m';
-  },
-  undefined,
-  (err) => { modelInfo.textContent = '模型加载失败，用占位角色'; console.error(err); }
-);
+function loadModel(id) {
+  const spec = MODELS.find(m => m.id === id);
+  if (!spec) return;
+  if (currentModel) { scene.remove(currentModel); currentModel = null; }
+  charGroup.visible = true;
+  modelInfo.textContent = spec.name + ' 加载中…';
+  new GLTFLoader().load(spec.file,
+    (gltf) => {
+      currentModel = gltf.scene;
+      const box = new THREE.Box3().setFromObject(currentModel);
+      const size = box.getSize(new THREE.Vector3());
+      const s = CHAR_HEIGHT / Math.max(size.y, 0.001);
+      currentModel.scale.setScalar(s);
+      currentBaseY = -box.min.y * s;
+      currentModel.position.set(
+        -(box.min.x + box.max.x) / 2 * s,
+        currentBaseY,
+        -(box.min.z + box.max.z) / 2 * s);
+      currentModel.traverse(o => {
+        if (o.isMesh && o.material) {
+          const mats = Array.isArray(o.material) ? o.material : [o.material];
+          mats.forEach(m => { if (m) m.side = THREE.DoubleSide; });
+        }
+      });
+      applyYaw();
+      applyYOff();
+      charGroup.visible = false;
+      scene.add(currentModel);
+      modelInfo.textContent = spec.name + ' 高 ' + (size.y * s).toFixed(3) + ' m';
+    },
+    undefined,
+    (err) => { modelInfo.textContent = spec.name + ' 加载失败，用占位角色'; console.error(err); }
+  );
+}
+
+document.getElementById('segModel').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  document.querySelectorAll('#segModel button').forEach(x => x.classList.toggle('on', x === b));
+  loadModel(b.dataset.v);
+});
 
 document.getElementById('yaw').addEventListener('input', applyYaw);
 document.getElementById('yOff').addEventListener('input', applyYOff);
@@ -192,27 +212,12 @@ document.getElementById('reset').onclick = () => {
   controls.update();
 };
 
-// ─── 程序化自然待机（呼吸 + 重心微移 + 轻微摆动）──────────────────────────
-const idleClock = new THREE.Clock();
-let idleTime = 0;
-
-function animateIdle(dt) {
-  idleTime += dt;
-  const t = idleTime;
-  const amp = CHAR_HEIGHT * 0.02;   // 幅度随身高缩放（2% 身高）
-  // 呼吸：整体轻微上下起伏（约 0.25Hz，4 秒一次）
-  charRoot.position.y = Math.sin(t * 1.57) * amp;
-  // 重心：极轻微左右转移（很慢）
-  charRoot.position.x = Math.sin(t * 0.6) * amp * 0.6;
-  // 轻微摆动：绕 Y 极轻微晃动
-  charRoot.rotation.y = Math.sin(t * 0.35) * 0.008;
-}
+// 初始加载 Koishi
+loadModel('koishi');
 
 // ─── 渲染循环 ────────────────────────────────────────────────────────────
 const camInfo = document.getElementById('camInfo');
 renderer.setAnimationLoop(() => {
-  const dt = idleClock.getDelta();
-  animateIdle(dt);
   controls.update();
   camInfo.textContent = `(${(camera.position.x * 100).toFixed(0)}, ${(camera.position.y * 100).toFixed(0)}, ${(camera.position.z * 100).toFixed(0)}) cm`;
   renderer.render(scene, camera);

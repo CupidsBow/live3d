@@ -6,7 +6,7 @@
 
 - 纯黑背景
 - 白色点阵地面（y=0 平面）
-- 人物（真实 Koishi 模型，加载失败时退回几何体占位角色）
+- 人物（3 个模型可切换：Koishi / YYB Miku / REM Miku），加载失败时退回几何体占位角色
 - 鼠标 OrbitControls 自由调相机
 - 「模型朝向」滑块（如果 glTF 里角色背对，拖它转正）
 
@@ -35,15 +35,29 @@ python -m http.server 8000
 - **滚轮**：缩放
 - **右键拖动**：平移
 
-## 模型（koishi.glb）
+## 模型（3 个，均为非商用）
 
-页面会自动加载 `models/koishi.glb`（真实 Koishi 模型，Miy 式，非商用）。该文件**不在 git 里**（模型许可禁止再分发），需要本地生成：
+页面可切换 3 个模型，glb 文件**都不在 git 里**（模型许可禁止再分发），需要本地生成：
+
+| 页面名称 | 模型 | 来源 |
+|---|---|---|
+| Koishi | 古明地こいし（Miy 式） | 之前的 Koishi PMX |
+| YYB Miku | YYB miku_Bubbly Voyage | `Downloads\YYB miku_Bubbly Voyage` |
+| REM Miku | REM's Hatsune Miku 10th | `Downloads\REM's Hatsune Miku 10th` |
+
+生成脚本（一次性转换全部）：
 
 ```bat
+:: Koishi（单独）
 D:\Tools\Blender-4.5.17-portable.cmd -b work/koishi-usd.blend --python tools/blender/export_koishi_gltf.py
+
+:: YYB + REM（两个 Miku，从 Downloads 的 PMX 转换）
+D:\Tools\Blender-4.5.17-portable.cmd -b --python tools/blender/export_models_gltf.py
 ```
 
-没有该文件时，页面自动退回几何体占位角色。
+没有 glb 时，对应模型退回几何体占位角色。
+
+> 许可：三个模型都是 Piapro Character License（初音未来）或 Miy 式（东方），**非商用**，本地预览没问题；转换后的 glb 不提交 git。
 
 ## 第三方库
 
