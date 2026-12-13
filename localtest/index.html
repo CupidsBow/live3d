@@ -85,7 +85,7 @@ scene.add(new THREE.AmbientLight(0x445566, 1.5));
 
 // ─── 点阵地面（y=0，白色点阵）─────────────────────────────────────────────
 {
-  const pts = [], half = 2.5, step = 0.04;   // 5m × 5m 方形点阵
+  const pts = [], half = 2.5, step = 0.08;   // 5m × 5m 方形点阵，点间距 8cm
   for (let x = -half; x <= half; x += step)
     for (let z = -half; z <= half; z += step) pts.push(x, 0, z);
   const geo = new THREE.BufferGeometry();
@@ -101,7 +101,7 @@ scene.add(new THREE.AmbientLight(0x445566, 1.5));
   dc.fill();
   const dotTex = new THREE.CanvasTexture(dotCanvas);
   scene.add(new THREE.Points(geo, new THREE.PointsMaterial({
-    color: 0xffffff, size: 0.06, sizeAttenuation: true,
+    color: 0xffffff, size: 0.03, sizeAttenuation: true,
     map: dotTex, transparent: true, depthWrite: false,
   })));
 }
