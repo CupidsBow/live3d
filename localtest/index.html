@@ -10,9 +10,9 @@
   #c { display: block; width: 100vw; height: 100vh; }
   #panel {
     position: absolute; top: 12px; left: 12px;
-    background: rgba(20,20,24,0.85); border: 1px solid #333;
+    background: rgba(18,18,22,0.9); border: 1px solid #333;
     border-radius: 10px; padding: 12px 14px;
-    font-size: 12px; line-height: 1.7; min-width: 220px;
+    font-size: 12px; line-height: 1.7; min-width: 230px;
     backdrop-filter: blur(6px);
   }
   #panel h1 { font-size: 14px; margin: 0 0 8px; font-weight: 600; }
@@ -32,15 +32,15 @@
 <canvas id="c"></canvas>
 
 <div id="panel">
-  <h1>Live3D 场景预览</h1>
-  <label>模型朝向 <input type="range" id="yaw" min="-180" max="180" value="0" step="5">
-    <span id="yawV" style="min-width:34px">0°</span></label>
-  <div class="row"><span>相机位置</span><b id="camInfo">—</b></div>
+  <h1>Live3D · 3D 场景预览</h1>
+  <label>模型朝向 <input type="range" id="yaw" min="-180" max="180" value="180" step="5">
+    <span id="yawV" style="min-width:34px">180°</span></label>
+  <div class="row"><span>相机</span><b id="camInfo">—</b></div>
   <div class="row"><span>模型</span><b id="modelInfo">加载中…</b></div>
   <div><button id="reset">重置视角</button></div>
 </div>
 
-<div id="hint">左键拖动旋转 · 滚轮缩放 · 右键拖动平移</div>
+<div id="hint">左键拖动旋转 · 滚轮缩放 · 右键拖动平移 · 鼠标自由看 3D 场景</div>
 
 <script type="importmap">
 { "imports": { "three": "./libs/three.module.js" } }
@@ -63,20 +63,20 @@ renderer.setClearColor(0x000000, 1);
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x000000);
 
-// 正视人物（副屏视角）：相机在人物前方 0.62m、高 0.21m，看胸口
+// 默认视角：从人物前方略上方看，能同时看到人物全身 + 脚下点阵地面
 const camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 0.001, 100);
-camera.position.set(0, 0.21, -0.62);
+camera.position.set(0.15, 0.42, -0.85);
 
 const controls = new OrbitControls(camera, canvas);
-controls.target.set(0, 0.17, 0);
+controls.target.set(0, 0.15, 0);
 controls.enableDamping = true;
 controls.dampingFactor = 0.08;
 controls.update();
 
-// ─── 光照 ────────────────────────────────────────────────────────────────
-const key = new THREE.DirectionalLight(0xffffff, 3.0); key.position.set(0, 2, -1).normalize(); scene.add(key);
-const fill = new THREE.DirectionalLight(0xb3d9ff, 1.5); fill.position.set(-1, 0.8, 0.5).normalize(); scene.add(fill);
-scene.add(new THREE.AmbientLight(0x334455, 1.2));
+// ─── 光照（保证人物可见）──────────────────────────────────────────────────
+const key = new THREE.DirectionalLight(0xffffff, 3.0); key.position.set(0.5, 2, -1).normalize(); scene.add(key);
+const fill = new THREE.DirectionalLight(0xb3d9ff, 1.8); fill.position.set(-1, 0.6, 0.8).normalize(); scene.add(fill);
+scene.add(new THREE.AmbientLight(0x445566, 1.5));
 
 // ─── 点阵地面（y=0，白色点阵）─────────────────────────────────────────────
 {
@@ -88,21 +88,25 @@ scene.add(new THREE.AmbientLight(0x334455, 1.2));
   scene.add(new THREE.Points(geo, new THREE.PointsMaterial({ color: 0xffffff, size: 0.007, sizeAttenuation: true })));
 }
 
-// ─── 占位人物（glTF 加载前显示，脚踩原点、朝 -Z 用户方向）─────────────────
+// ─── 占位人物（几何体拼的角色，脚踩 y=0，眼睛朝 -Z = 用户方向）────────────
 const charGroup = new THREE.Group();
 {
-  const teal = new THREE.MeshStandardMaterial({ color: 0x2edbd0, roughness: 0.5 });
+  const teal = new THREE.MeshStandardMaterial({ color: 0x2edbd0, roughness: 0.4 });
   const dark = new THREE.MeshStandardMaterial({ color: 0x1f2328, roughness: 0.7 });
   const skin = new THREE.MeshStandardMaterial({ color: 0xf5d1bd, roughness: 0.6 });
-  const pink = new THREE.MeshStandardMaterial({ color: 0xf2598f, roughness: 0.5 });
+  const pink = new THREE.MeshStandardMaterial({ color: 0xf2598f, roughness: 0.4 });
   const add = (g, m, x, y, z) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); charGroup.add(o); return o; };
+  // 腿、裙、上身、头、头发
   for (const s of [-1, 1]) add(new THREE.CylinderGeometry(0.016, 0.016, 0.11, 16), dark, s * 0.022, 0.055, 0);
   add(new THREE.ConeGeometry(0.062, 0.065, 24), dark, 0, 0.135, 0);
   add(new THREE.CylinderGeometry(0.030, 0.030, 0.10, 16), teal, 0, 0.205, 0);
   add(new THREE.SphereGeometry(0.043, 24, 16), skin, 0, 0.288, 0);
-  add(new THREE.SphereGeometry(0.048, 24, 16), teal, 0, 0.294, -0.008);
-  for (const s of [-1, 1]) add(new THREE.SphereGeometry(0.005, 8, 8), pink, s * 0.015, 0.293, -0.040);
-  for (const s of [-1, 1]) { const t = add(new THREE.CylinderGeometry(0.014, 0.014, 0.17, 12), teal, s * 0.050, 0.215, -0.005); t.rotation.z = s * 0.18; }
+  add(new THREE.SphereGeometry(0.048, 24, 16), teal, 0, 0.294, -0.006);
+  // 眼睛在 -Z 侧（朝用户）
+  for (const s of [-1, 1]) add(new THREE.SphereGeometry(0.005, 8, 8), pink, s * 0.015, 0.293, -0.042);
+  // 双马尾
+  for (const s of [-1, 1]) { const t = add(new THREE.CylinderGeometry(0.014, 0.014, 0.17, 12), teal, s * 0.050, 0.215, -0.004); t.rotation.z = s * 0.18; }
+  // 手臂 + 手
   for (const s of [-1, 1]) { add(new THREE.CylinderGeometry(0.012, 0.012, 0.13, 12), skin, s * 0.048, 0.180, 0); add(new THREE.SphereGeometry(0.015, 12, 12), skin, s * 0.048, 0.112, 0); }
 }
 scene.add(charGroup);
@@ -124,7 +128,7 @@ new GLTFLoader().load('./models/koishi.glb',
     const size = box.getSize(new THREE.Vector3());
     const s = CHAR_HEIGHT / Math.max(size.y, 0.001);
     koishi.scale.setScalar(s);
-    // 缩放后居中并把脚底对齐到 y=0
+    // 居中 + 脚底对齐 y=0
     koishi.position.set(
       -(box.min.x + box.max.x) / 2 * s,
       -box.min.y * s,
@@ -135,13 +139,13 @@ new GLTFLoader().load('./models/koishi.glb',
     modelInfo.textContent = 'Koishi (glTF)';
   },
   undefined,
-  (err) => { modelInfo.textContent = '加载失败，用占位角色'; console.error(err); }
+  (err) => { modelInfo.textContent = '模型加载失败，用占位角色'; console.error(err); }
 );
 
 document.getElementById('yaw').addEventListener('input', applyYaw);
 document.getElementById('reset').onclick = () => {
-  camera.position.set(0, 0.21, -0.62);
-  controls.target.set(0, 0.17, 0);
+  camera.position.set(0.15, 0.42, -0.85);
+  controls.target.set(0, 0.15, 0);
   controls.update();
 };
 
