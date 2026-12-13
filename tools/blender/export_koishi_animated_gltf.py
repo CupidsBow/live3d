@@ -27,7 +27,7 @@ for a in list(bpy.data.actions):
 bpy.context.view_layer.objects.active = arm
 for o in bpy.context.selected_objects: o.select_set(False)
 arm.select_set(True)
-bpy.ops.mmd_tools.import_vmd(filepath=r"D:\live3d\work\yoursmile_converted.vmd", scale=1.0, margin=0)
+bpy.ops.mmd_tools.import_vmd(filepath=r"D:\live3d\work\yoursmile.vmd", scale=1.0, margin=0)
 
 # 材质：不透明为主，透明单独 BLEND，双面
 TRANSPARENT = ['網', 'タイツ', '涙', 'コード', 'コード先', 'モーフ', 'ハイライト']
