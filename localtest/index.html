@@ -56,7 +56,7 @@ import * as THREE from 'three';
 import { OrbitControls } from './libs/OrbitControls.js';
 import { GLTFLoader } from './libs/GLTFLoader.js';
 
-const CHAR_HEIGHT = 0.34;   // 人物目标高度（米）
+const CHAR_HEIGHT = 1.0;    // 人物目标高度（米），统一归一为 1m
 
 // ─── 渲染器 / 场景 / 相机 ────────────────────────────────────────────────
 const canvas = document.getElementById('c');
@@ -70,10 +70,10 @@ scene.background = new THREE.Color(0x000000);
 
 // 默认视角：从人物前方略上方看，能同时看到人物全身 + 脚下点阵地面
 const camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 0.001, 100);
-camera.position.set(0.15, 0.42, -0.85);
+camera.position.set(0.3, 0.6, -1.6);
 
 const controls = new OrbitControls(camera, canvas);
-controls.target.set(0, 0.15, 0);
+controls.target.set(0, 0.5, 0);
 controls.enableDamping = true;
 controls.dampingFactor = 0.08;
 controls.update();
@@ -85,9 +85,10 @@ scene.add(new THREE.AmbientLight(0x445566, 1.5));
 
 // ─── 点阵地面（y=0，白色点阵）─────────────────────────────────────────────
 {
-  const pts = [], half = 2.4, step = 0.04;
-  for (let x = -half; x <= half; x += step)
-    for (let z = -half; z <= half; z += step) pts.push(x, 0, z);
+  const pts = [], radius = 2.5, step = 0.04;   // 直径 5m 的圆形点阵
+  for (let x = -radius; x <= radius; x += step)
+    for (let z = -radius; z <= radius; z += step)
+      if (x * x + z * z <= radius * radius) pts.push(x, 0, z);
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
   scene.add(new THREE.Points(geo, new THREE.PointsMaterial({ color: 0xffffff, size: 0.007, sizeAttenuation: true })));
@@ -114,6 +115,7 @@ const charGroup = new THREE.Group();
   // 手臂 + 手
   for (const s of [-1, 1]) { add(new THREE.CylinderGeometry(0.012, 0.012, 0.13, 12), skin, s * 0.048, 0.180, 0); add(new THREE.SphereGeometry(0.015, 12, 12), skin, s * 0.048, 0.112, 0); }
 }
+charGroup.scale.setScalar(CHAR_HEIGHT / 0.34);  // 占位角色设计高度约 0.34m，缩放到目标高度 1m
 scene.add(charGroup);
 
 // ─── 加载真实 Koishi 模型 ────────────────────────────────────────────────
@@ -165,8 +167,8 @@ new GLTFLoader().load('./models/koishi.glb',
 document.getElementById('yaw').addEventListener('input', applyYaw);
 document.getElementById('yOff').addEventListener('input', applyYOff);
 document.getElementById('reset').onclick = () => {
-  camera.position.set(0.15, 0.42, -0.85);
-  controls.target.set(0, 0.15, 0);
+  camera.position.set(0.3, 0.6, -1.6);
+  controls.target.set(0, 0.5, 0);
   controls.update();
 };
 
