@@ -85,13 +85,25 @@ scene.add(new THREE.AmbientLight(0x445566, 1.5));
 
 // ─── 点阵地面（y=0，白色点阵）─────────────────────────────────────────────
 {
-  const pts = [], radius = 2.5, step = 0.04;   // 直径 5m 的圆形点阵
-  for (let x = -radius; x <= radius; x += step)
-    for (let z = -radius; z <= radius; z += step)
-      if (x * x + z * z <= radius * radius) pts.push(x, 0, z);
+  const pts = [], half = 2.5, step = 0.04;   // 5m × 5m 方形点阵
+  for (let x = -half; x <= half; x += step)
+    for (let z = -half; z <= half; z += step) pts.push(x, 0, z);
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
-  scene.add(new THREE.Points(geo, new THREE.PointsMaterial({ color: 0xffffff, size: 0.007, sizeAttenuation: true })));
+  // 圆形白点纹理（白色圆点 + 透明背景），让每个点显示成圆形
+  const dotCanvas = document.createElement('canvas');
+  dotCanvas.width = dotCanvas.height = 64;
+  const dc = dotCanvas.getContext('2d');
+  dc.clearRect(0, 0, 64, 64);
+  dc.beginPath();
+  dc.arc(32, 32, 28, 0, Math.PI * 2);
+  dc.fillStyle = '#fff';
+  dc.fill();
+  const dotTex = new THREE.CanvasTexture(dotCanvas);
+  scene.add(new THREE.Points(geo, new THREE.PointsMaterial({
+    color: 0xffffff, size: 0.035, sizeAttenuation: true,
+    map: dotTex, transparent: true, depthWrite: false,
+  })));
 }
 
 // ─── 占位人物（几何体拼的角色，脚踩 y=0，眼睛朝 -Z = 用户方向）────────────
